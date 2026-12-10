@@ -1,0 +1,38 @@
+# 로컬에서 운영과 같은 이미지를 확인할 때 쓰는 구성: 앱 + Memgraph(관계 그래프).
+# 127.0.0.1:4173에만 열린다. 운영 배포는 deploy/docker-compose.yml(Caddy 포함)을 쓴다.
+services:
+  gpass:
+    build: .
+    image: gpass-new:local
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 4173
+      GPASS_DB_PATH: /app/data/gpass.sqlite
+      GPASS_GRAPH_URL: bolt://memgraph:7687
+      GPASS_BCRYPT_ROUNDS: 12
+      TRUST_PROXY: "1"
+    env_file:
+      - path: backend/.env
+        required: false
+    ports:
+      - "127.0.0.1:4173:4173"
+    volumes:
+      - gpass-data:/app/data
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid
+    security_opt:
+      - no-new-privileges:true
+    depends_on: [memgraph]
+
+  # 관계 그래프 엔진. 원본은 SQLite라 앱이 시작할 때 다시 채우므로 볼륨이 필요 없다.
+  memgraph:
+    image: memgraph/memgraph:3.13.1
+    restart: unless-stopped
+    command: ["--log-level=WARNING", "--storage-snapshot-on-exit=false", "--storage-wal-enabled=false", "--memory-limit=512"]
+
+volumes:
+  gpass-data:

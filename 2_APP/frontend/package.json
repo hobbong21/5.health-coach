@@ -1,0 +1,17 @@
+{
+  "name": "gpass-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Gpass web UI: vanilla HTML/CSS/JS served by gpass-backend",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node check.mjs"
+  },
+  "dependencies": {
+    "@tesseract.js-data/kor": "^1.0.0",
+    "d3": "^7.9.0",
+    "qrcode-generator": "^1.4.4",
+    "tesseract.js": "^7.0.0"
+  }
+}

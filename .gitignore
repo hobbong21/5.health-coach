@@ -1,0 +1,44 @@
+# 의존성 · 빌드 결과물
+node_modules/
+frontend/dist/
+2_APP/frontend/dist/
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.gradle/
+local.properties
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/ephemeral/
+**/android/app/.cxx/
+*.iml
+.idea/
+.vscode/
+.DS_Store
+
+# 루트에 남은 옛 Flutter 빌드 폴더
+/app/
+
+# 서버 데이터(DB · 사용자가 올린 결과지 파일) — 개인 건강 정보라 올리지 않는다
+backend/data/
+2_APP/backend/data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.db-journal
+
+# 비밀 값
+.env
+.env.*
+!.env.example
+backend/.env
+deploy/.env
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+**/android/key.properties

@@ -1,0 +1,23 @@
+{
+  "name": "gpass",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gpass messenger with Connect-pass features. Workspaces: frontend (static UI), backend (API server).",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "npm run build -w frontend",
+    "start": "npm run build && npm start -w backend",
+    "dev": "npm start -w backend",
+    "check": "npm run check -w frontend && npm run check -w backend",
+    "test": "npm test -w backend",
+    "seed:demo": "npm run seed:demo -w backend --",
+    "app:build:web": "cd app && flutter build web --release --no-web-resources-cdn && cd .. && node scripts/copy-flutter-vendor.mjs",
+    "start:app": "node scripts/start-flutter-web.mjs"
+  }
+}

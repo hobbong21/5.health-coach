@@ -1,0 +1,137 @@
+name: 배포
+
+# g-pass.site 배포(운영본 Connect-pass와 같은 방식): EC2에서 git으로 코드를 받아 빌드하고 systemd 서비스로 띄운다.
+# 서버 쪽 절차는 deploy/ec2-deploy.sh — 처음 한 번 운영 DB를 Gpass DB로 이전하고, pass-backend → gpass로 전환한다.
+# 필수 시크릿: EC2_SSH_KEY (없으면 서버 단계를 건너뛴다). host/user는 없으면 운영 값으로 대체.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: 배포 전 확인 (테스트 + 운영 모드 기동)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: 의존성 설치
+        run: npm ci
+      - name: 문법 검사와 테스트
+        run: npm run check && npm test
+      - name: 운영 모드로 띄워 보기
+        run: |
+          npm run build
+          JWT_ACCESS_SECRET="$(openssl rand -base64 48)" JWT_REFRESH_SECRET="$(openssl rand -base64 48)" \
+            NODE_ENV=production PORT=3000 GPASS_DB_PATH="$RUNNER_TEMP/smoke.sqlite" node backend/src/server.mjs &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:3000/healthz && break; sleep 1; done
+          echo
+          curl -fsS http://127.0.0.1:3000/healthz | grep -q '"status":"ok"'
+          curl -fsS -o /dev/null http://127.0.0.1:3000/login.html
+          curl -fsS -o /dev/null http://127.0.0.1:3000/privacy-policy.html
+          curl -fsS -o /dev/null http://127.0.0.1:3000/terms-of-service.html
+
+  deploy:
+    name: EC2 배포 (git + 빌드 + systemd)
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: 배포 키 확인
+        id: guard
+        env:
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          if [ -z "$EC2_SSH_KEY" ]; then
+            echo "::notice::EC2_SSH_KEY 시크릿이 없어 서버 배포를 건너뜁니다."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # 인증서 개인키를 3조각 시크릿에서 다시 합쳐 올린다(운영본과 같음). 인증서는 저장소 deploy/ssl에 있다.
+      - name: 인증서 개인키 준비
+        if: steps.guard.outputs.ready == 'true'
+        env:
+          SSL_KEY_B64_1: ${{ secrets.SSL_KEY_B64_1 }}
+          SSL_KEY_B64_2: ${{ secrets.SSL_KEY_B64_2 }}
+          SSL_KEY_B64_3: ${{ secrets.SSL_KEY_B64_3 }}
+        run: |
+          mkdir -p ssl_upload
+          printf '%s%s%s' "$SSL_KEY_B64_1" "$SSL_KEY_B64_2" "$SSL_KEY_B64_3" | tr -d '\r\n ' | base64 -d > ssl_upload/privkey.pem 2>/dev/null || true
+          echo "c1=${#SSL_KEY_B64_1} c2=${#SSL_KEY_B64_2} c3=${#SSL_KEY_B64_3} keybytes=$(wc -c < ssl_upload/privkey.pem 2>/dev/null || echo 0)" > ssl_upload/keylens.txt
+          cat ssl_upload/keylens.txt
+      - name: 인증서 개인키 업로드
+        if: steps.guard.outputs.ready == 'true'
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.EC2_HOST || '43.201.231.211' }}
+          username: ${{ secrets.EC2_USER || 'ubuntu' }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: "ssl_upload/privkey.pem,ssl_upload/keylens.txt"
+          target: "~/ssl_incoming"
+          strip_components: 1
+          overwrite: true
+
+      - name: SSH 배포
+        if: steps.guard.outputs.ready == 'true'
+        uses: appleboy/ssh-action@v1
+        env:
+          KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
+          KAKAO_CLIENT_SECRET: ${{ secrets.KAKAO_CLIENT_SECRET }}
+          KAKAO_REDIRECT_URI: ${{ secrets.KAKAO_REDIRECT_URI || 'https://g-pass.site/login.html' }}
+          KAKAO_SCOPE: ${{ secrets.KAKAO_SCOPE }}
+          KAKAO_JS_KEY: ${{ secrets.KAKAO_JS_KEY }}
+          APP_DOMAIN: ${{ secrets.APP_DOMAIN || 'g-pass.site' }}
+          CERTBOT_EMAIL: ${{ secrets.CERTBOT_EMAIL || 'hobbong21@gmail.com' }}
+          SSL_CERT_B64: ${{ secrets.SSL_CERT_B64 }}
+          SSL_KEY_B64: ${{ secrets.SSL_KEY_B64 }}
+        with:
+          host: ${{ secrets.EC2_HOST || '43.201.231.211' }}
+          username: ${{ secrets.EC2_USER || 'ubuntu' }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          command_timeout: 25m
+          envs: KAKAO_REST_API_KEY,KAKAO_CLIENT_SECRET,KAKAO_REDIRECT_URI,KAKAO_SCOPE,KAKAO_JS_KEY,APP_DOMAIN,CERTBOT_EMAIL,SSL_CERT_B64,SSL_KEY_B64
+          script: |
+            set -e
+
+            # 0) 메모리 부족(빌드 중 OOM) 방지 — swap 2G(멱등, 운영본과 같음)
+            if ! sudo swapon --show 2>/dev/null | grep -q '/swapfile'; then
+              if [ ! -f /swapfile ]; then
+                sudo fallocate -l 2G /swapfile 2>/dev/null || sudo dd if=/dev/zero of=/swapfile bs=1M count=2048
+                sudo chmod 600 /swapfile
+                sudo mkswap /swapfile
+              fi
+              sudo swapon /swapfile || true
+              grep -q '/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab >/dev/null
+            fi
+
+            # 1) 코드 동기화 — main의 깨끗한 미러. backend/.env와 운영 DB 파일은 git이 추적하지 않아 그대로 남는다.
+            cd ~/repo/1.Connect-pass
+            PREV_SHA="$(git rev-parse HEAD)"
+            git fetch --prune origin main
+            git reset --hard origin/main
+
+            # 1-b) 카카오 OAuth 값(GitHub 시크릿 → backend/.env, 다른 값은 보존)
+            ENVF="backend/.env"; touch "$ENVF"
+            upsert_env() { [ -z "$2" ] && return 0; grep -v "^$1=" "$ENVF" > "$ENVF.tmp" 2>/dev/null || true; printf '%s="%s"\n' "$1" "$2" >> "$ENVF.tmp"; mv "$ENVF.tmp" "$ENVF"; }
+            upsert_env KAKAO_REST_API_KEY "$KAKAO_REST_API_KEY"
+            upsert_env KAKAO_CLIENT_SECRET "$KAKAO_CLIENT_SECRET"
+            upsert_env KAKAO_REDIRECT_URI "$KAKAO_REDIRECT_URI"
+            upsert_env KAKAO_SCOPE "$KAKAO_SCOPE"
+            upsert_env KAKAO_JS_KEY "$KAKAO_JS_KEY"
+
+            # 1-c) nginx + HTTPS(운영본 스크립트 그대로)
+            if command -v nginx >/dev/null 2>&1; then
+              bash ~/repo/1.Connect-pass/deploy/setup-https.sh || true
+            fi
+
+            # 2) 빌드 · 데이터 이전(처음 한 번) · 서비스 전환 · 헬스 체크(실패 시 예전 서비스로 되돌림)
+            bash ~/repo/1.Connect-pass/deploy/ec2-deploy.sh "$PREV_SHA"

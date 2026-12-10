@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="robots" content="noindex" />
+    <title>Gpass · 로그인</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/app.css" />
+    <!-- 카카오·구글 개발자 콘솔에 등록된 OAuth 콜백 주소(/login.html). 인가 코드를 서버에 넘기고 앱(/)으로 돌아간다. -->
+    <script src="js/pages/oauth-callback.js" defer></script>
+  </head>
+  <body>
+    <main class="app-root">
+      <section class="login-view" aria-label="로그인 처리">
+        <div class="login-card">
+          <div class="login-logo" aria-hidden="true"><span>g</span></div>
+          <h1 class="login-brand">Gpass</h1>
+          <h2 class="login-title" id="callback-title">로그인하는 중이에요.</h2>
+          <p class="login-subtitle" id="callback-message">잠시만 기다려 주세요.</p>
+          <p class="form-error" id="callback-error" role="alert"></p>
+          <a class="primary-button hidden" id="callback-home" href="/">처음 화면으로</a>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

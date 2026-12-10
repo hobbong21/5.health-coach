@@ -1,0 +1,64 @@
+name: gpass
+
+# EC2 한 대에 Connect-pass와 같은 구성: 앱 + Memgraph(관계 그래프) + Caddy(자동 HTTPS).
+# 원본 DB는 gpass-data 볼륨의 SQLite 파일이다(MariaDB 없음).
+# 변수는 deploy/.env에서 읽는다(.env.example 참고).
+
+services:
+  app:
+    image: ${GPASS_IMAGE:-ghcr.io/hobbong21/gpass:latest}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 4173
+      GPASS_DB_PATH: /app/data/gpass.sqlite
+      GPASS_GRAPH_URL: bolt://memgraph:7687
+      TRUST_PROXY: "1"
+    expose:
+      - "4173"          # not published on the host; Caddy proxies to it
+    volumes:
+      - gpass-data:/app/data
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid
+    security_opt:
+      - no-new-privileges:true
+    depends_on: [memgraph]
+    networks: [gpassnet]
+
+  # 관계 그래프 엔진. 원본은 SQLite라 Memgraph 데이터는 앱이 시작할 때 다시 채운다(별도 백업 불필요).
+  # 멈춰도 앱은 SQLite 대체 저장소로 계속 동작하고, 돌아오면 자동으로 다시 동기화한다.
+  memgraph:
+    image: memgraph/memgraph:3.13.1
+    restart: unless-stopped
+    command: ["--log-level=WARNING", "--storage-snapshot-on-exit=false", "--storage-wal-enabled=false", "--memory-limit=512"]
+    expose:
+      - "7687"          # 호스트에 열지 않음 — 앱만 내부 네트워크로 접속
+    networks: [gpassnet]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [app]
+    networks: [gpassnet]
+
+networks:
+  gpassnet:
+
+volumes:
+  gpass-data:
+  caddy_data:
+  caddy_config:

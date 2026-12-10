@@ -1,0 +1,18 @@
+# Caddy — automatic HTTPS (Let's Encrypt) + reverse proxy to the Gpass app.
+# DOMAIN / ACME_EMAIL come from deploy/.env via docker compose.
+# Prerequisite: the DOMAIN A record points at this host's public (Elastic) IP.
+
+{$DOMAIN} {
+	encode zstd gzip
+	# Socket.IO (/socket.io/) WebSocket upgrades pass through reverse_proxy as-is;
+	# Host and X-Forwarded-Proto are forwarded for the app's Origin checks.
+	reverse_proxy app:4173
+	tls {$ACME_EMAIL}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}

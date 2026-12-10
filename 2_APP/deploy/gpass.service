@@ -1,0 +1,30 @@
+[Unit]
+# Gpass(g-pass.site) — 예전 pass-backend(NestJS) 자리를 대신한다. nginx가 127.0.0.1:3000으로 넘긴다.
+# deploy/ec2-deploy.sh가 @NODE_BIN@을 nvm Node 22 경로로 바꿔 /etc/systemd/system/gpass.service로 설치한다.
+Description=Gpass (g-pass.site, node backend/src/server.mjs)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/repo/1.Connect-pass/backend
+ExecStart=@NODE_BIN@ src/server.mjs
+
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=3000
+Environment=TRUST_PROXY=1
+# DB는 저장소 밖에 둔다(git reset --hard와 무관하게 보존).
+Environment=GPASS_DB_PATH=/home/ubuntu/gpass-data/gpass.sqlite
+# 예전 서비스와 같은 비밀(JWT·SMTP·SMS·카카오·구글·포트원·Bedrock·ADMIN_KEY)을 그대로 읽는다.
+EnvironmentFile=-/home/ubuntu/repo/1.Connect-pass/backend/.env
+
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=gpass
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,64 @@
+name: CI (검사·테스트)
+
+on:
+  pull_request:
+  push:
+    branches: ["**"]
+
+jobs:
+  check-test:
+    name: 구문 검사·빌드·테스트 (SQLite 그래프 저장소)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 의존성 설치
+        run: npm ci
+
+      - name: 구문 검사
+        run: npm run check
+
+      - name: 프런트엔드 빌드 (src → dist)
+        run: npm run build
+
+      - name: 백엔드 테스트
+        # 테스트 하니스가 임시 SQLite로 backend/src/server.mjs를 띄워 검증한다.
+        run: npm test
+
+  graph-memgraph:
+    name: 그래프 테스트 (실제 Memgraph)
+    runs-on: ubuntu-latest
+    services:
+      memgraph:
+        image: memgraph/memgraph:3.13.1
+        ports:
+          - 7687:7687
+    env:
+      GPASS_GRAPH_URL: bolt://127.0.0.1:7687
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 의존성 설치
+        run: npm ci
+
+      - name: Memgraph 준비 대기
+        run: |
+          for i in $(seq 1 60); do
+            if node -e "const n=require('neo4j-driver');const d=n.driver(process.env.GPASS_GRAPH_URL,n.auth.basic('',''));d.executeQuery('RETURN 1').then(()=>process.exit(0)).catch(()=>process.exit(1)).finally(()=>d.close())"; then exit 0; fi
+            sleep 2
+          done
+          echo "Memgraph가 준비되지 않았습니다" && exit 1
+        working-directory: backend
+
+      - name: 전체 테스트 (그래프는 Memgraph로 실행)
+        run: npm test

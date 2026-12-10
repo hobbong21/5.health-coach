@@ -1,0 +1,3 @@
+# Store text as LF so Linux CI, Docker and EC2 get LF files regardless of the developer OS.
+* text=auto eol=lf
+*.sqlite binary
