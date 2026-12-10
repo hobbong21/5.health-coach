@@ -59,9 +59,9 @@ export function nutritionQuotient(answers) {
   const total = Math.min(100, round(scores.reduce((sum, score, index) => sum + score * NQ_ITEMS[index].weight, 0)));
   const domains = Object.fromEntries(Object.keys(NQ_DOMAINS).map((key) => {
     const value = round(scores.reduce((sum, score, index) => sum + (NQ_ITEMS[index].domain === key ? score * NQ_ITEMS[index].inGroup : 0), 0));
-    return [key, { label: NQ_DOMAINS[key], score: value, grade: gradeOf(value, NQ_GRADES[key]) }];
+    return [key, { label: NQ_DOMAINS[key], score: value, grade: gradeOf(value, NQ_GRADES[key]), cuts: NQ_GRADES[key] }];
   }));
-  return { total, grade: gradeOf(total, NQ_GRADES.total), domains };
+  return { total, grade: gradeOf(total, NQ_GRADES.total), cuts: NQ_GRADES.total, domains };
 }
 // LE8 식사 점수는 '한국 성인 중 백분위'로 매긴다(LE8: 95↑ 100, 75~94 80, 50~74 50, 25~49 25, 25 미만 0).
 // 25 · 75퍼센타일은 논문 표 5(52.7 · 68.5). 50퍼센타일은 논문 평균 60.8로, 95퍼센타일은 평균 + 1.645 × 표준편차 11.4 = 79.6으로 근사했다.

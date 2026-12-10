@@ -1,11 +1,10 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/format.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
+import '../../widgets/charts.dart';
 import '../../widgets/common.dart';
 import '../../widgets/kit.dart';
 import 'checkups_view.dart';
@@ -96,6 +95,65 @@ class VitalsTab extends StatefulWidget {
 class _VitalsTabState extends State<VitalsTab> {
   final loader = GlobalKey<LoaderState>();
   String type = 'bp';
+  int days = 90;
+
+  /// 종류별 그래프: 서버 판정과 같은 기준선(대한고혈압학회 · 대한당뇨병학회 · 일반 범위).
+  Widget chart(BuildContext context, List<Map> rows) {
+    final since = DateTime.now().subtract(Duration(days: days - 1));
+    final recent = rows.where((row) => DateTime.parse('${row['measuredAt']}').toLocal().isAfter(DateTime(since.year, since.month, since.day))).toList();
+    if (recent.length < 2) return const EmptyHint('이 기간에 그래프를 그릴 만큼 기록이 없습니다.', icon: Icons.show_chart);
+    DateTime at(Map row) => DateTime.parse('${row['measuredAt']}').toLocal();
+    ChartPoint point(Map row, double value) => ChartPoint(at(row), value, note: '${(row['assessment'] as Map)['label']}');
+    final range = (from: DateTime(since.year, since.month, since.day), to: DateTime.now());
+    return switch (type) {
+      'bp' => TimeChart(
+          from: range.from,
+          to: range.to,
+          unit: 'mmHg',
+          series: [
+            ChartSeries('수축기', [for (final row in recent) point(row, (row['systolic'] as num).toDouble())]),
+            ChartSeries('이완기', [for (final row in recent) point(row, (row['diastolic'] as num).toDouble())], slot: 1),
+          ],
+          rules: const [ChartRule(140, '수축기 140'), ChartRule(90, '이완기 90')],
+          caption: '선: 고혈압 기준(140/90). 정상은 120/80 미만 · 대한고혈압학회',
+        ),
+      'glucose' => TimeChart(
+          from: range.from,
+          to: range.to,
+          unit: 'mg/dL',
+          series: [
+            for (final (slot, context, label) in [(0, 'fasting', '공복'), (1, 'after_meal', '식후'), (2, 'random', '무작위')])
+              if (recent.any((row) => (row['context'] ?? 'random') == context))
+                ChartSeries(label, [for (final row in recent.where((row) => (row['context'] ?? 'random') == context)) point(row, (row['value'] as num).toDouble())],
+                    kind: ChartKind.dots, slot: slot),
+          ],
+          rules: const [ChartRule(100, '공복 100'), ChartRule(126, '공복 126'), ChartRule(200, '식후 200')],
+          caption: '공복 100 미만 정상 · 126 이상 당뇨병 의심, 식후 2시간 140 미만 정상 · 200 이상 의심 · 대한당뇨병학회',
+        ),
+      'pulse' => TimeChart(
+          from: range.from,
+          to: range.to,
+          unit: '회/분',
+          series: [ChartSeries('맥박', [for (final row in recent) point(row, (row['value'] as num).toDouble())], area: true)],
+          bands: const [ChartBand(60, 100, '정상 60~100')],
+        ),
+      'temp' => TimeChart(
+          from: range.from,
+          to: range.to,
+          unit: '℃',
+          series: [ChartSeries('체온', [for (final row in recent) point(row, (row['value'] as num).toDouble())], kind: ChartKind.dots)],
+          rules: const [ChartRule(37.5, '미열 37.5'), ChartRule(38, '발열 38')],
+          minY: 35.5,
+        ),
+      _ => TimeChart(
+          from: range.from,
+          to: range.to,
+          unit: 'kg',
+          series: [ChartSeries('체중', [for (final row in recent) point(row, (row['value'] as num).toDouble())], area: true)],
+          caption: '체중 판정(BMI)은 건강정보의 키로 계산합니다 · 대한비만학회(아시아인) 기준',
+        ),
+    };
+  }
 
   Future<void> add(BuildContext context, [String? initial]) async {
     final api = context.read<AppSession>().api;
@@ -213,19 +271,37 @@ class _VitalsTabState extends State<VitalsTab> {
                 selected: type,
                 onSelect: (value) => setState(() => type = value),
               ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: SegmentedButton<int>(
+                  showSelectedIcon: false,
+                  style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                  segments: const [ButtonSegment(value: 30, label: Text('30일')), ButtonSegment(value: 90, label: Text('90일')), ButtonSegment(value: 365, label: Text('1년'))],
+                  selected: {days},
+                  onSelectionChanged: (value) => setState(() => days = value.first),
+                ),
+              ),
               const SizedBox(height: 12),
-              if (series.length >= 2) SizedBox(height: 120, child: CustomPaint(painter: _TrendPainter(series.reversed.toList(), context.cs.primary, context.gp.border))),
+              if (series.length >= 2) chart(context, series),
+              const SizedBox(height: 8),
               if (series.isEmpty) const EmptyHint('아직 기록이 없습니다.', icon: Icons.monitor_heart_outlined),
               for (final vital in series.take(30))
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(children: [
                     SizedBox(width: 92, child: Text(dateTimeShort(vital['measuredAt']), style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText))),
-                    Text('${vitalValue(vital)} ${vital['unit']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                    if (vital['context'] != null) Text(' · ${_glucoseContexts[vital['context']] ?? vital['context']}', style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
-                    const SizedBox(width: 8),
-                    Flexible(child: _LevelChip('${(vital['assessment'] as Map)['label']}', (vital['assessment'] as Map)['level'] as String?)),
-                    const Spacer(),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text.rich(TextSpan(children: [
+                          TextSpan(text: '${vitalValue(vital)} ${vital['unit']}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                          if (vital['context'] != null)
+                            TextSpan(text: ' · ${_glucoseContexts[vital['context']] ?? vital['context']}', style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+                        ])),
+                        const SizedBox(height: 3),
+                        _LevelChip('${(vital['assessment'] as Map)['label']}', (vital['assessment'] as Map)['level'] as String?),
+                      ]),
+                    ),
                     IconButton(
                       tooltip: '삭제',
                       visualDensity: VisualDensity.compact,
@@ -243,56 +319,6 @@ class _VitalsTabState extends State<VitalsTab> {
       },
     );
   }
-}
-
-/// 간단한 꺾은선(오래된 값 → 최근 값). 혈압은 수축기·이완기 두 줄.
-class _TrendPainter extends CustomPainter {
-  _TrendPainter(this.points, this.color, this.grid);
-  final List<Map> points;
-  final Color color;
-  final Color grid;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bp = points.first['type'] == 'bp';
-    final lines = bp
-        ? [points.map((point) => (point['systolic'] as num).toDouble()).toList(), points.map((point) => (point['diastolic'] as num).toDouble()).toList()]
-        : [points.map((point) => (point['value'] as num).toDouble()).toList()];
-    final all = lines.expand((line) => line);
-    var low = all.reduce(math.min);
-    var high = all.reduce(math.max);
-    if (high - low < 1) {
-      high += 1;
-      low -= 1;
-    }
-    final pad = (high - low) * .15;
-    low -= pad;
-    high += pad;
-    final gridPaint = Paint()
-      ..color = grid
-      ..strokeWidth = 1;
-    for (var i = 0; i <= 2; i++) {
-      final y = size.height * i / 2;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
-    }
-    for (final (index, line) in lines.indexed) {
-      final paint = Paint()
-        ..color = index == 0 ? color : color.withValues(alpha: .45)
-        ..strokeWidth = 2
-        ..style = PaintingStyle.stroke;
-      final path = Path();
-      for (var i = 0; i < line.length; i++) {
-        final x = line.length == 1 ? size.width / 2 : size.width * i / (line.length - 1);
-        final y = size.height * (1 - (line[i] - low) / (high - low));
-        i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
-        canvas.drawCircle(Offset(x, y), 2.5, Paint()..color = paint.color);
-      }
-      canvas.drawPath(path, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_TrendPainter old) => old.points != points || old.color != color;
 }
 
 // ======================= 건강 일지 =======================

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/session.dart';
 import '../../core/theme.dart';
+import '../../widgets/charts.dart';
 import '../../widgets/common.dart';
 import '../../widgets/kit.dart';
 
@@ -177,6 +178,8 @@ class _ComponentRow extends StatelessWidget {
   }
 }
 
+List<double> _cuts(Object? value) => [for (final cut in (value as List? ?? const [])) (cut as num).toDouble()];
+
 class _NutritionSection extends StatelessWidget {
   const _NutritionSection({required this.nq, required this.onSurvey});
   final Map nq;
@@ -206,21 +209,19 @@ class _NutritionSection extends StatelessWidget {
             Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('/ 100 · 등급 ${result['grade']}', style: const TextStyle(fontWeight: FontWeight.w600))),
           ]),
           const SizedBox(height: 10),
-          Row(children: [
-            for (final domain in (result['domains'] as Map).values.cast<Map>())
-              Expanded(
-                child: Container(
-                  margin: const EdgeInsets.only(right: 8),
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(color: _gradeColor(context, '${domain['grade']}').withValues(alpha: .1), borderRadius: BorderRadius.circular(12)),
-                  child: Column(children: [
-                    Text('${domain['label']}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                    Text('${domain['score']}', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _gradeColor(context, '${domain['grade']}'))),
-                    Text('등급 ${domain['grade']}', style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
-                  ]),
-                ),
-              ),
-          ]),
+          BulletBar(label: '총점', value: (result['total'] as num).toDouble(), cuts: _cuts(result['cuts']), color: chartColor(context, -1), trailing: '${result['total']} · ${result['grade']}'),
+          for (final domain in (result['domains'] as Map).values.cast<Map>())
+            BulletBar(
+              label: '${domain['label']}',
+              value: (domain['score'] as num).toDouble(),
+              cuts: _cuts(domain['cuts']),
+              color: chartColor(context, 0),
+              trailing: '${domain['score']} · ${domain['grade']}',
+            ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text('세로 눈금 두 개: 하 | 중 | 상 경계(한국 성인 하위 25% · 상위 25%).', style: TextStyle(fontSize: 11.5, color: context.gp.secondaryText)),
+          ),
         ],
         if (nq['ageNote'] != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${nq['ageNote']}', style: TextStyle(fontSize: 12.5, color: context.gp.danger))),
         const SizedBox(height: 8),

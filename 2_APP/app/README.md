@@ -88,3 +88,9 @@ flutter test
 ## 건강 점수 · 위험 참고 · 약물유전체(2026-12-11)
 - 헬스케어 › 건강 점수(`insights_view.dart`) ← 서버 `backend/src/pass/insights.mjs`(`/api/insights`, 표 `insight_profile`)
 - Life's Essential 8(8개 다 있어야 종합, 식사는 한국 성인 영양지수 NQ-2021 18문항), 2013 PCE 10년 위험(40~79세, 참고), CPIC 약물유전체(결과지 표현형 직접 입력, 참고)
+
+## 그래프 (2026-12-11)
+
+- 공통 위젯 `lib/widgets/charts.dart`: `TimeChart`(선 · 점 · 막대 · 쌓은 막대 · 범위 막대, 기준선 · 띠, 눌러서 값 보기), `BulletBar`, `movingAverage`.
+- 적용: 바이탈(혈압 두 선, 혈당 측정 상황별 점, 30일 · 90일 · 1년), 활동(걸음 + 7일 평균, 주간 활동 vs 150분, 수면 vs 7~9시간), 스마트워치(심박 범위, 수면 단계, 산소포화도), 검진 상세(항목별 추이, 점 색 = 판정), 영양지수(하 · 중 · 상 눈금 막대).
+- 샘플 데이터: `backend/scripts/seed-health-sample.mjs` (데모 계정, `--clear`로 지움). QA 결과는 `1_기획서/04_QA결과.md`.

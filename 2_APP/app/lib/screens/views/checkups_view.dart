@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/session.dart';
 import '../../core/theme.dart';
+import '../../widgets/charts.dart';
 import '../../widgets/common.dart';
 import '../../widgets/kit.dart';
 
@@ -211,6 +212,7 @@ class _CheckupDetail extends StatelessWidget {
               style: TextStyle(color: context.gp.secondaryText),
             ),
             if (checkup['opinion'] != null) ...[const SizedBox(height: 8), Text('${checkup['opinion']}', style: const TextStyle(height: 1.5))],
+            _CheckupTrends(items: items, trends: trends),
             const SizedBox(height: 12),
             if (items.isEmpty) const Text('적어 둔 수치가 없습니다. 결과지를 보며 수정에서 수치를 적으면 판정과 추이를 볼 수 있어요.'),
             for (final item in items) ...[
@@ -396,5 +398,62 @@ class _CheckupFormState extends State<_CheckupForm> {
         FilledButton(onPressed: busy ? null : save, child: const Text('저장')),
       ],
     );
+  }
+}
+
+/// 검진 수치 추이(작은 그래프 여러 개): 판정이 있는 항목 중 2회 이상 기록된 것.
+/// 점 색 = 그 회차의 판정(정상 · 경계 · 질환의심), 선은 중립색.
+class _CheckupTrends extends StatelessWidget {
+  const _CheckupTrends({required this.items, required this.trends});
+  final List<Map> items;
+  final Map trends;
+
+  @override
+  Widget build(BuildContext context) {
+    final charted = [
+      for (final item in items)
+        if (item['flag'] != null && ((trends[item['code']] as List?) ?? const []).length >= 2) item,
+    ];
+    if (charted.isEmpty) return const SizedBox.shrink();
+    final ink = context.gp.secondaryText;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const SizedBox(height: 14),
+      const Text('검사 수치 추이', style: TextStyle(fontWeight: FontWeight.w600)),
+      const SizedBox(height: 4),
+      Wrap(spacing: 12, children: [
+        for (final flag in const ['normalA', 'normalB', 'suspect'])
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Container(width: 8, height: 8, decoration: BoxDecoration(color: statusColor(flag), shape: BoxShape.circle)),
+            const SizedBox(width: 4),
+            Text(flagLabel(flag), style: TextStyle(fontSize: 12, color: ink)),
+          ]),
+      ]),
+      const SizedBox(height: 8),
+      LayoutBuilder(builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 400 ? 2 : 1;
+        final width = (constraints.maxWidth - (columns - 1) * 12) / columns;
+        return Wrap(spacing: 12, runSpacing: 14, children: [
+          for (final item in charted)
+            SizedBox(
+              width: width,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${item['name']}${item['unit'] == null ? '' : ' (${item['unit']})'}', style: TextStyle(fontSize: 12.5, color: ink)),
+                const SizedBox(height: 4),
+                TimeChart(
+                  height: 96,
+                  unit: '${item['unit'] ?? ''}',
+                  series: [
+                    ChartSeries('${item['name']}', [
+                      for (final point in (trends[item['code']] as List).cast<Map>())
+                        ChartPoint(DateTime.parse('${point['date']}'), (point['value'] as num).toDouble(),
+                            color: point['flag'] == null ? null : statusColor('${point['flag']}'), note: point['flag'] == null ? null : flagLabel('${point['flag']}')),
+                    ]),
+                  ],
+                ),
+              ]),
+            ),
+        ]);
+      }),
+    ]);
   }
 }

@@ -219,10 +219,10 @@ export function createRecordsRouter() {
     const row = database.prepare("SELECT * FROM checkups WHERE id = ? AND user_id = ?").get(request.params.id, request.user.id);
     if (!row) return fail(response, 404, "not_found", "검진 기록을 찾을 수 없습니다");
     // 같은 항목의 이전 값(추이)
-    const history = database.prepare(`SELECT c.exam_date, i.code, i.value_num FROM checkup_items i JOIN checkups c ON c.id = i.checkup_id
+    const history = database.prepare(`SELECT c.exam_date, i.code, i.value_num, i.flag FROM checkup_items i JOIN checkups c ON c.id = i.checkup_id
       WHERE c.user_id = ? AND i.value_num IS NOT NULL ORDER BY c.exam_date`).all(request.user.id);
     const trends = {};
-    for (const entry of history) (trends[entry.code] ??= []).push({ date: entry.exam_date, value: entry.value_num });
+    for (const entry of history) (trends[entry.code] ??= []).push({ date: entry.exam_date, value: entry.value_num, flag: entry.flag ?? null });
     response.json({ ok: true, checkup: checkupOut(row), trends });
   });
   router.post("/care/checkups", limit("checkups", 30), (request, response) => {

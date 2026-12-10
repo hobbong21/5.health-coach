@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/health_sync.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
+import '../../widgets/charts.dart';
 import '../../widgets/common.dart';
 import '../../widgets/kit.dart';
 
@@ -89,12 +90,14 @@ class _ActivityTabState extends State<ActivityTab> {
     return Loader<(Map, Map)>(
       key: loader,
       load: () async {
-        final results = await Future.wait([api.get('/care/activity?days=14'), api.get('/care/wearable?days=14')]);
+        final results = await Future.wait([api.get('/care/activity?days=56'), api.get('/care/wearable?days=30')]);
         return (results[0] as Map, results[1] as Map);
       },
       builder: (context, both, _) {
         final (data, wearable) = both;
-        final days = (data['days'] as List).cast<Map>();
+        final all = (data['days'] as List).cast<Map>();
+        final cutoff = _day(DateTime.now().subtract(const Duration(days: 13)));
+        final days = all.where((day) => '${day['date']}'.compareTo(cutoff) >= 0).toList();
         final maxSteps = days.fold<num>(0, (max, day) => (day['steps'] as num? ?? 0) > max ? day['steps'] as num : max);
         return WorkspaceList(children: [
           Section(title: '휴대폰 건강 데이터', children: [
@@ -125,6 +128,7 @@ class _ActivityTabState extends State<ActivityTab> {
             ]),
             FormFooter(note: '수면은 깬 날짜에 적습니다(어젯밤 잠 → 오늘).', actions: [SaveButton('저장', onPressed: save)]),
           ]),
+          _ActivityCharts(days: all),
           Section(
             title: '최근 14일',
             trailing: CountChip('${days.length}일'),
@@ -191,6 +195,88 @@ class _DayRow extends StatelessWidget {
   }
 }
 
+DateTime _date(Object? text) => DateTime.parse('$text');
+
+/// 걸음 수(30일 막대 + 7일 평균선) · 주간 활동 시간(주 150분 기준) · 수면 시간(권장 7~9시간 띠).
+class _ActivityCharts extends StatelessWidget {
+  const _ActivityCharts({required this.days});
+  final List<Map> days;
+
+  @override
+  Widget build(BuildContext context) {
+    if (days.length < 2) return const SizedBox.shrink();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final from = today.subtract(const Duration(days: 29));
+    final recent = days.where((day) => !_date(day['date']).isBefore(from)).toList();
+    final steps = [for (final day in recent) if (day['steps'] != null) ChartPoint(_date(day['date']), (day['steps'] as num).toDouble())];
+    final sleep = [for (final day in recent) if (day['sleepMinutes'] != null) ChartPoint(_date(day['date']), (day['sleepMinutes'] as num) / 60)];
+    // 주(월~일)별 활동 시간 합, 최근 8주
+    final monday = today.subtract(Duration(days: today.weekday - 1));
+    final weeks = [
+      for (var i = 7; i >= 0; i--)
+        () {
+          final start = monday.subtract(Duration(days: 7 * i));
+          final end = start.add(const Duration(days: 6));
+          final inWeek = days.where((day) => !_date(day['date']).isBefore(start) && !_date(day['date']).isAfter(end) && day['activeMinutes'] != null);
+          return (start, inWeek.isEmpty ? null : inWeek.fold<num>(0, (sum, day) => sum + (day['activeMinutes'] as num)).toDouble(), i == 0);
+        }(),
+    ].where((week) => week.$2 != null).toList();
+    final weekMax = weeks.fold<double>(300, (max, week) => week.$2! > max ? week.$2! : max);
+    String hours(double value) => '${value.floor()}시간${((value % 1) * 60).round() == 0 ? '' : ' ${((value % 1) * 60).round()}분'}';
+    return Column(children: [
+      if (steps.length >= 2)
+        Section(title: '걸음 수 · 최근 30일', children: [
+          TimeChart(
+            from: from,
+            to: today,
+            zeroBased: true,
+            unit: '보',
+            series: [
+              ChartSeries('하루 걸음', steps, kind: ChartKind.bars),
+              ChartSeries('7일 평균', movingAverage(steps), slot: -1, emphasis: true),
+            ],
+          ),
+        ]),
+      if (weeks.isNotEmpty)
+        Section(title: '주간 활동 시간 · WHO 권고 주 150분', children: [
+          for (final (start, minutes, current) in weeks)
+            BulletBar(
+              label: current ? '이번 주' : '${start.month}/${start.day}~',
+              value: minutes,
+              max: weekMax,
+              cuts: const [150],
+              color: chartColor(context, 0),
+              trailing: '${minutes!.round()}분',
+            ),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text('세로 눈금: 150분. 숨이 찰 정도의 운동 시간 합(이번 주는 오늘까지).', style: TextStyle(fontSize: 11.5, color: context.gp.secondaryText)),
+          ),
+        ]),
+      if (sleep.length >= 2)
+        Section(title: '수면 시간 · 최근 30일', children: [
+          TimeChart(
+            from: from,
+            to: today,
+            zeroBased: true,
+            series: [ChartSeries('수면', sleep, kind: ChartKind.bars, slot: 0)],
+            bands: const [ChartBand(7, 9, '권장 7~9시간')],
+            caption: '세로축: 시간. 수면은 깬 날짜 기준 · 권장 범위는 미국심장협회 Life\'s Essential 8',
+          ),
+          Builder(builder: (context) {
+            final average = sleep.fold<double>(0, (sum, p) => sum + p.y) / sleep.length;
+            return Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text('평균 ${hours(average)} · 권장 범위 안 ${sleep.where((p) => p.y >= 7 && p.y < 9).length}/${sleep.length}일',
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+            );
+          }),
+        ]),
+    ]);
+  }
+}
+
 /// 스마트워치 기록(서버 /api/care/wearable): 날마다 심박 · 수면 단계 · 산소포화도 등.
 class _WearableSection extends StatelessWidget {
   const _WearableSection({required this.data, required this.onCleared});
@@ -223,18 +309,21 @@ class _WearableSection extends StatelessWidget {
         if (days.isEmpty)
           const EmptyHint('아직 스마트워치 기록이 없습니다. Gpass 앱에서 휴대폰 건강 데이터를 가져오면 심박 · 수면 단계 등이 여기에 쌓입니다.', icon: Icons.watch_outlined)
         else ...[
-          for (final (index, day) in days.indexed) ...[
+          _WearableCharts(days: days),
+          const SizedBox(height: 12),
+          Text('최근 7일', style: TextStyle(fontWeight: FontWeight.w600, color: context.gp.secondaryText)),
+          const SizedBox(height: 8),
+          for (final (index, day) in days.take(7).indexed) ...[
             if (index > 0) const Divider(height: 18),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SizedBox(width: 52, child: Text('${day['date']}'.substring(5).replaceFirst('-', '/'), style: const TextStyle(fontWeight: FontWeight.w600))),
               Expanded(
                 child: Wrap(spacing: 10, runSpacing: 4, children: [
                   for (final (icon, label) in facts(day))
-                    Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(icon, size: 14, color: context.cs.primary),
-                      const SizedBox(width: 3),
-                      Text(label, style: const TextStyle(fontSize: 12.5)),
-                    ]),
+                    Text.rich(TextSpan(children: [
+                      WidgetSpan(alignment: PlaceholderAlignment.middle, child: Padding(padding: const EdgeInsets.only(right: 3), child: Icon(icon, size: 14, color: context.cs.primary))),
+                      TextSpan(text: label, style: const TextStyle(fontSize: 12.5)),
+                    ])),
                 ]),
               ),
             ]),
@@ -254,5 +343,60 @@ class _WearableSection extends StatelessWidget {
         ],
       ],
     );
+  }
+}
+
+/// 스마트워치 그래프: 하루 심박 범위(최저~최고) + 안정 시 심박, 수면 단계(쌓은 막대), 산소포화도.
+class _WearableCharts extends StatelessWidget {
+  const _WearableCharts({required this.days});
+  final List<Map> days;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final from = today.subtract(const Duration(days: 29));
+    num? n(Map day, String key) => day[key] as num?;
+    final range = [
+      for (final day in days)
+        if (n(day, 'heart_rate_max') != null && n(day, 'heart_rate_min') != null)
+          ChartPoint(_date(day['date']), n(day, 'heart_rate_max')!.toDouble(), low: n(day, 'heart_rate_min')!.toDouble()),
+    ];
+    final resting = [for (final day in days) if (n(day, 'resting_heart_rate') != null) ChartPoint(_date(day['date']), n(day, 'resting_heart_rate')!.toDouble())];
+    const stages = [('sleep_deep', '깊은 잠'), ('sleep_rem', '렘수면'), ('sleep_light', '얕은 잠'), ('sleep_awake', '깸')];
+    final stageSeries = [
+      for (final (index, (key, label)) in stages.indexed)
+        ChartSeries(label, [for (final day in days) if (n(day, key) != null) ChartPoint(_date(day['date']), n(day, key)! / 60)], kind: ChartKind.stacked, slot: index),
+    ].where((series) => series.points.isNotEmpty).toList();
+    final spo2 = [for (final day in days) if (n(day, 'spo2') != null) ChartPoint(_date(day['date']), n(day, 'spo2')!.toDouble())];
+    Widget title(String text) => Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 8),
+          child: Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (range.length >= 2 || resting.length >= 2) ...[
+        title('심박 · 최근 30일'),
+        TimeChart(
+          from: from,
+          to: today,
+          unit: 'bpm',
+          series: [
+            if (range.length >= 2) ChartSeries('하루 최저~최고', range, kind: ChartKind.range),
+            if (resting.length >= 2) ChartSeries('안정 시 심박', resting, slot: 1),
+          ],
+          caption: '막대: 그날 잰 심박의 최저~최고. 선: 안정 시 심박(성인 보통 60~100).',
+        ),
+        const SizedBox(height: 16),
+      ],
+      if (stageSeries.isNotEmpty) ...[
+        title('수면 단계 · 최근 30일'),
+        TimeChart(from: from, to: today, zeroBased: true, series: stageSeries, caption: '세로축: 시간. 깬 날짜 기준'),
+        const SizedBox(height: 16),
+      ],
+      if (spo2.length >= 2) ...[
+        title('산소포화도 · 최근 30일'),
+        TimeChart(from: from, to: today, unit: '%', series: [ChartSeries('산소포화도', spo2, area: true)], rules: const [ChartRule(95, '95%')], maxY: 100, caption: '보통 95% 이상. 낮게 반복되면 의료진과 상의하세요.'),
+      ],
+    ]);
   }
 }
