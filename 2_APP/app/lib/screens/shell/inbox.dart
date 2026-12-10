@@ -5,6 +5,7 @@ import '../../core/format.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../legal/legal_screens.dart';
 import '../../widgets/kit.dart';
 import 'messenger_controller.dart';
 
@@ -169,6 +170,8 @@ class MainMenuButton extends StatelessWidget {
             onPressed: () => chats.setView(key),
             child: Text(label),
           ),
+        const Divider(height: 12),
+        const Padding(padding: EdgeInsets.fromLTRB(14, 2, 14, 6), child: HumanAidMark(size: 20)),
       ],
     );
   }

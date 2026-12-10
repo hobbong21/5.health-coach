@@ -9,6 +9,7 @@ import '../../core/images.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
+import '../legal/legal_screens.dart';
 import '../../widgets/kit.dart';
 import '../shell/messenger_controller.dart';
 
@@ -19,6 +20,7 @@ const _sections = <(String, String, IconData)>[
   ('appearance', '화면', Icons.contrast),
   ('security', '보안', Icons.shield_outlined),
   ('storage', '데이터', Icons.storage_outlined),
+  ('legal', '약관 및 정책', Icons.gavel_outlined),
 ];
 
 /// 설정(웹 settings 화면): 왼쪽 분류(프로필·알림·개인정보·화면·보안·데이터) + 오른쪽 내용.
@@ -68,6 +70,7 @@ class SettingsView extends StatelessWidget {
       'appearance' => const _Appearance(),
       'security' => const _Security(),
       'storage' => const _Storage(),
+      'legal' => const LegalHub(),
       _ => const _Profile(),
     };
     return LayoutBuilder(builder: (context, constraints) {

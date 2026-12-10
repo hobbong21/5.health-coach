@@ -8,6 +8,7 @@ import { Router } from "express";
 import { database } from "../db/database.mjs";
 import { sendMailOtp, sendSmsOtp } from "../delivery/index.mjs";
 import { graph } from "../graph/index.mjs";
+import { REQUIRED_CONSENTS, saveConsents } from "../pass/legal.mjs";
 import {
   auth, clearCookie, createSession, fail, hash, invalid, issueTokens, normalizePhone, nowIso,
   publicUser, rateLimit, verifyRefreshToken,
@@ -264,6 +265,11 @@ export function createPassAuthRouter({ io, createSelfConversation }) {
       if (gender !== undefined && !["male", "female"].includes(gender)) return invalid(response, "성별은 male/female 입니다");
       if (birth !== undefined && !SIX_DIGITS.test(text(birth))) return invalid(response, "생일은 YYMMDD 6자리입니다");
       if (name.length > 32) return invalid(response, "이름은 32자 이하로 입력해 주세요");
+      // 가입 화면에서 받은 동의. 보내면 필수 항목이 모두 true여야 한다(소셜 로그인 · 예전 앱은 로그인 뒤 동의 화면에서 받는다).
+      const consents = request.body?.consents;
+      if (consents !== undefined && (typeof consents !== "object" || REQUIRED_CONSENTS.some((kind) => consents?.[kind] !== true))) {
+        return invalid(response, "필수 약관에 모두 동의해 주세요");
+      }
       const phone = normalizePhone(rawPhone);
       const email = emailInput || `phone_${phone.replace(/[^0-9]/gu, "")}@g-pass.local`;
       // 무엇이 겹쳤는지 구분하지 않는다(계정 유무 노출 방지).
@@ -278,6 +284,7 @@ export function createPassAuthRouter({ io, createSelfConversation }) {
           VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?)`)
           .run(id, email, phone, (name || email.split("@")[0]).slice(0, 32), passwordHash, nowIso(), gender ?? null, birth ?? null);
         createSelfConversation({ id });
+        if (consents !== undefined) saveConsents(id, consents);
       })();
       await graph.syncUser(id);
       response.status(201).json({ ok: true, userId: id, email, phone });

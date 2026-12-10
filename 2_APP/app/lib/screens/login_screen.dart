@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/api.dart';
 import '../core/config.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
+import 'legal/legal_screens.dart';
 
 // TODO(임시): 테스트용 데모 계정 안내. 로그인 화면을 다시 정리할 때 이 상수와 _demoAccountBox를 지운다.
 // 값은 backend/scripts/seed-demo.mjs 의 DEMO_ACCOUNT 와 같다.
@@ -72,6 +74,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   String mode = 'login';
   bool busy = false;
+  Map<String, bool> consents = {};
   bool codeWait = false;
   String? error;
   final controllers = {for (final key in ['name', 'email', 'otp', 'phone', 'password', 'pin']) key: TextEditingController()};
@@ -180,7 +183,9 @@ class _LoginScreenState extends State<LoginScreen> {
         case 'register':
           final email = value['email']!;
           final name = value['name']!;
+          if (!ConsentChecklist.complete(consents)) throw ApiException(400, 'consent_required', '필수 약관에 모두 동의해 주세요');
           await session.api.post('/auth/signup', {
+            'consents': consents,
             'phone': value['phone'],
             'password': value['password'],
             'otp': value['otp'],
@@ -217,17 +222,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 constraints: const BoxConstraints(maxWidth: 400),
                 child: AutofillGroup(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Center(
-                      child: Container(
-                        width: 120,
-                        height: 120,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(color: context.cs.primary, shape: BoxShape.circle),
-                        child: const Text('g', style: TextStyle(color: Colors.white, fontSize: 64, fontWeight: FontWeight.w600, height: 1)),
-                      ),
-                    ),
+                    const Center(child: HumanAidLogo(size: 112)),
                     const SizedBox(height: 20),
                     const Text('Gpass', textAlign: TextAlign.center, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 4),
+                    Text('by 휴먼에이드 HumanAiD', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
                     const SizedBox(height: 10),
                     Text(config.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 6),
@@ -235,6 +234,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 24),
                     for (final key in config.fields) ...[_input(key), const SizedBox(height: 14)],
                     if (mode == 'login') ...[_demoAccountBox(), const SizedBox(height: 14)],
+                    if (mode == 'register') ...[
+                      ConsentChecklist(values: consents, onChanged: (next) => setState(() => consents = next)),
+                      const SizedBox(height: 14),
+                    ],
                     if (error != null)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 10),
@@ -272,9 +275,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: TextStyle(fontSize: 12, color: context.gp.secondaryText, height: 1.5),
                     ),
                     Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      TextButton(onPressed: () => _open('/terms-of-service.html'), child: const Text('이용약관')),
+                      TextButton(onPressed: () => openLegalDoc(context, 'terms'), child: const Text('이용약관')),
                       Text('·', style: TextStyle(color: context.gp.secondaryText)),
-                      TextButton(onPressed: () => _open('/privacy-policy.html'), child: const Text('개인정보처리방침')),
+                      TextButton(onPressed: () => openLegalDoc(context, 'privacy'), child: const Text('개인정보처리방침', style: TextStyle(fontWeight: FontWeight.w600))),
                     ]),
                     Center(child: _languageMenu()),
                   ]),
@@ -316,8 +319,6 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
-
-  Future<void> _open(String path) => launchUrl(Uri.parse('${AppConfig.baseUrl}$path'));
 
   Widget _input(String key) {
     final identifier = key == 'identifier';

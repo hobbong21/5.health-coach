@@ -77,6 +77,10 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # 휴먼에이드(HumanAiD) 로고
+  assets:
+    - assets/brand/
+
   # 기존 웹과 같은 글꼴(Noto Sans KR, OFL). 400·500·600만 쓴다.
   fonts:
     - family: NotoSansKR

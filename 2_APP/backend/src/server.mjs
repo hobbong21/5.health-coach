@@ -1,5 +1,6 @@
 import { createRecordsRouter } from "./pass/records.mjs";
 import { createInsightsRouter } from "./pass/insights.mjs";
+import { createLegalRouter } from "./pass/legal.mjs";
 import { access, realpath } from "node:fs/promises";
 import { createServer } from "node:http";
 import { join } from "node:path";
@@ -89,6 +90,7 @@ app.use("/api", createPassServicesRouter({ io }));
 app.use("/api", createCareRouter({ io }));
 app.use("/api", createRecordsRouter());
 app.use("/api", createInsightsRouter());
+app.use("/api", createLegalRouter());
 app.use("/api", createCoachRouter({ io }));
 // AI 컨설턴트 아침 브리핑: 사용자가 정한 시각(KST)에 닥터 메시지로 보낸다.
 const stopBriefings = startBriefingScheduler(io);

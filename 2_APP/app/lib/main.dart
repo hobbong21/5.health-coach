@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import 'screens/legal/legal_screens.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
@@ -56,7 +58,7 @@ class GpassApp extends StatelessWidget {
         SessionStatus.loading => const Scaffold(body: Center(child: CircularProgressIndicator())),
         SessionStatus.signedOut => const LoginScreen(),
         // 계정이 바뀌면 화면 상태를 새로 만든다.
-        SessionStatus.signedIn => MessengerShell(key: ValueKey(session.userId)),
+        SessionStatus.signedIn => ConsentGate(key: ValueKey('consent-${session.userId}'), child: MessengerShell(key: ValueKey(session.userId))),
       },
     );
   }

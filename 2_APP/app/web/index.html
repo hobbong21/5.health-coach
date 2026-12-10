@@ -18,7 +18,7 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Gpass 메신저 + PASS 신뢰 관계">
+  <meta name="description" content="Gpass 가족 헬스케어 · 휴먼에이드(HumanAiD)">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -33,6 +33,13 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
+  <!-- 시작 화면: Flutter가 첫 화면을 그리면 사라짐 -->
+  <div id="gp-splash" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#fff;font-family:-apple-system,'Noto Sans KR',sans-serif;z-index:0">
+    <img src="icons/splash.png" alt="휴먼에이드 로고" width="112" height="112">
+    <div style="font-size:22px;font-weight:600;color:#0F52BA">Gpass</div>
+    <div style="font-size:12px;color:#8a93a0">by 휴먼에이드 HumanAiD</div>
+  </div>
+  <script>window.addEventListener('flutter-first-frame',function(){var e=document.getElementById('gp-splash');if(e)e.remove();});</script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

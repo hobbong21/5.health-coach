@@ -545,6 +545,15 @@ database.exec(`
     updated_at TEXT NOT NULL
   );
   -- AI 인사이트 입력(2026-12-10): Life's Essential 8 설문(흡연 · 식사: nq 열 = 한국 성인 영양지수 NQ-2021 18문항 답, mepa 열은 예전 값) · 당뇨/약 복용 · 약물유전체 검사 결과(사용자가 결과지 보고 입력)
+  -- 약관 · 정책 동의(종류별 최신 동의 버전과 시각). 철회하면 agreed = 0.
+  CREATE TABLE IF NOT EXISTS user_consents (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    version TEXT NOT NULL,
+    agreed INTEGER NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, kind)
+  );
   CREATE TABLE IF NOT EXISTS insight_profile (
     user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     smoking TEXT CHECK (smoking IS NULL OR smoking IN ('never', 'former', 'current')),
