@@ -544,7 +544,7 @@ database.exec(`
     last_briefing_date TEXT,
     updated_at TEXT NOT NULL
   );
-  -- AI 인사이트 입력(2026-12-10): Life's Essential 8 설문(흡연 · 식사 MEPA 16문항) · 당뇨/약 복용 · 약물유전체 검사 결과(사용자가 결과지 보고 입력)
+  -- AI 인사이트 입력(2026-12-10): Life's Essential 8 설문(흡연 · 식사: nq 열 = 한국 성인 영양지수 NQ-2021 18문항 답, mepa 열은 예전 값) · 당뇨/약 복용 · 약물유전체 검사 결과(사용자가 결과지 보고 입력)
   CREATE TABLE IF NOT EXISTS insight_profile (
     user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     smoking TEXT CHECK (smoking IS NULL OR smoking IN ('never', 'former', 'current')),
@@ -666,6 +666,8 @@ if (!consultantSql.includes("'briefing'")) {
 // 증명서 구성원 그룹 대화(2026-10-19): 증명서마다 대화방 하나. 대화가 지워지면 다시 만든다.
 const certificateColumns = new Set(database.prepare("PRAGMA table_info(certificates)").all().map(({ name }) => name));
 if (!certificateColumns.has("chat_conversation_id")) database.exec("ALTER TABLE certificates ADD COLUMN chat_conversation_id TEXT");
+// 식사 설문을 한국형 영양지수(NQ-2021, 18문항)로 바꿈(2026-12-11). 예전 mepa 열은 쓰지 않는다.
+if (!new Set(database.prepare("PRAGMA table_info(insight_profile)").all().map(({ name }) => name)).has("nq")) database.exec("ALTER TABLE insight_profile ADD COLUMN nq TEXT");
 
 const deleteExpiredSessions = database.prepare("DELETE FROM sessions WHERE expires_at <= ?");
 deleteExpiredSessions.run(new Date().toISOString());

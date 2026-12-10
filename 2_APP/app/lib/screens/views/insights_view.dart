@@ -8,6 +8,7 @@ import '../../widgets/kit.dart';
 
 /// 헬스케어 › 건강 점수(서버 /api/insights). 공개 · 검증된 기준만 쓴다.
 /// 1) Life's Essential 8(미국심장협회) 0~100 — 8개 항목이 다 있어야 종합 점수를 보여 준다.
+///    식사 항목은 한국 성인 영양지수(NQ-2021, 한국영양학회 18문항)로 매긴다.
 /// 2) 10년 심혈관 위험 참고(2013 ACC/AHA Pooled Cohort Equations, 40~79세)
 /// 3) 약물유전체 참고(CPIC) — 검사 결과지를 보고 넣은 표현형과 복용약 대조
 /// 모두 '참고 · 진단 아님'.
@@ -26,6 +27,7 @@ class InsightsTab extends StatelessWidget {
           maxWidth: 880,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _ScoreSection(le8: data['le8'] as Map, onOpenTab: onOpenTab, onSurvey: () => _openSurvey(context, data, reload)),
+            _NutritionSection(nq: data['nq'] as Map, onSurvey: () => _openSurvey(context, data, reload)),
             _RiskSection(risk: data['cvdRisk'] as Map, onSurvey: () => _openSurvey(context, data, reload)),
             _PgxSection(pgx: data['pgx'] as Map, onEdit: () => _openPgx(context, data['pgx'] as Map, reload)),
             const Footnote('건강 점수와 위험도는 공개된 계산식으로 낸 참고값입니다. 진단이 아니며, 치료나 약은 반드시 의료진과 상의하세요.'),
@@ -40,7 +42,7 @@ class InsightsTab extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => _SurveySheet(profile: data['profile'] as Map, items: (data['mepaItems'] as List).cast<String>()),
+      builder: (_) => _SurveySheet(profile: data['profile'] as Map, items: (data['nqItems'] as List).cast<Map>()),
     );
     if (saved == true) await reload();
   }
@@ -175,6 +177,59 @@ class _ComponentRow extends StatelessWidget {
   }
 }
 
+class _NutritionSection extends StatelessWidget {
+  const _NutritionSection({required this.nq, required this.onSurvey});
+  final Map nq;
+  final VoidCallback onSurvey;
+
+  Color _gradeColor(BuildContext context, String? grade) => switch (grade) {
+        '상' => const Color(0xFF2BA57A),
+        '중' => const Color(0xFFE89A2E),
+        '하' => context.gp.danger,
+        _ => context.gp.secondaryText,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final result = nq['result'] as Map?;
+    return Section(
+      title: '한국 성인 영양지수 (NQ-2021)',
+      trailing: TextButton(onPressed: onSurvey, child: Text(result == null ? '설문하기' : '다시 하기')),
+      children: [
+        if (result == null)
+          Text('한국영양학회가 한국 성인용으로 만든 18문항 식사 평가입니다. 답하면 식사 점수와 균형 · 절제 · 실천 등급을 보여 드립니다.',
+              style: TextStyle(color: context.gp.secondaryText, height: 1.5))
+        else ...[
+          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text('${result['total']}', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: _gradeColor(context, '${result['grade']}'))),
+            const SizedBox(width: 6),
+            Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('/ 100 · 등급 ${result['grade']}', style: const TextStyle(fontWeight: FontWeight.w600))),
+          ]),
+          const SizedBox(height: 10),
+          Row(children: [
+            for (final domain in (result['domains'] as Map).values.cast<Map>())
+              Expanded(
+                child: Container(
+                  margin: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(color: _gradeColor(context, '${domain['grade']}').withValues(alpha: .1), borderRadius: BorderRadius.circular(12)),
+                  child: Column(children: [
+                    Text('${domain['label']}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text('${domain['score']}', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: _gradeColor(context, '${domain['grade']}'))),
+                    Text('등급 ${domain['grade']}', style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
+                  ]),
+                ),
+              ),
+          ]),
+        ],
+        if (nq['ageNote'] != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${nq['ageNote']}', style: TextStyle(fontSize: 12.5, color: context.gp.danger))),
+        const SizedBox(height: 8),
+        Text('${nq['basis']}', style: TextStyle(fontSize: 12, color: context.gp.secondaryText, height: 1.4)),
+      ],
+    );
+  }
+}
+
 class _RiskSection extends StatelessWidget {
   const _RiskSection({required this.risk, required this.onSurvey});
   final Map risk;
@@ -274,11 +329,13 @@ String _phenotypeLabel(Map pgx, String gene, String value) {
   return '${options.firstWhere((option) => option['value'] == value, orElse: () => {'label': value})['label']}';
 }
 
-/// Life's Essential 8 설문: 흡연 · 약 복용 · 당뇨 · 식사(MEPA 16문항).
+/// Life's Essential 8 설문: 흡연 · 약 복용 · 당뇨 · 식사(한국 성인 영양지수 NQ-2021 18문항).
 class _SurveySheet extends StatefulWidget {
   const _SurveySheet({required this.profile, required this.items});
+
+  /// 영양지수 문항(no · text · options · domainLabel).
   final Map profile;
-  final List<String> items;
+  final List<Map> items;
 
   @override
   State<_SurveySheet> createState() => _SurveySheetState();
@@ -293,8 +350,7 @@ class _SurveySheetState extends State<_SurveySheet> {
   late final hba1c = TextEditingController(text: '${widget.profile['hba1c'] ?? ''}');
   late bool? bpTreated = widget.profile['bpTreated'] as bool?;
   late bool? lipidTreated = widget.profile['lipidTreated'] as bool?;
-  late List<bool> mepa = (widget.profile['mepa'] as List?)?.cast<bool>().toList() ?? List.filled(16, false);
-  late bool mepaTouched = widget.profile['mepa'] != null;
+  late final List<int?> nq = (widget.profile['nq'] as List?)?.cast<int?>().toList() ?? List<int?>.filled(widget.items.length, null);
   bool saving = false;
 
   @override
@@ -317,7 +373,7 @@ class _SurveySheetState extends State<_SurveySheet> {
           'hba1c': a1c,
           'bpTreated': bpTreated,
           'lipidTreated': lipidTreated,
-          if (mepaTouched) 'mepa': mepa,
+          if (nq.every((value) => value != null)) 'nq': nq,
         }));
     if (!mounted) return;
     setState(() => saving = false);
@@ -340,7 +396,7 @@ class _SurveySheetState extends State<_SurveySheet> {
 
   @override
   Widget build(BuildContext context) {
-    final count = mepa.where((value) => value).length;
+    final answered = nq.whereType<int>().length;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 24), shrinkWrap: true, children: [
@@ -371,23 +427,29 @@ class _SurveySheetState extends State<_SurveySheet> {
         TextField(controller: hba1c, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: '당화혈색소 HbA1c % (알면)')),
         _yesNo('혈압약을 먹고 있어요', bpTreated, (value) => setState(() => bpTreated = value)),
         _yesNo('콜레스테롤약을 먹고 있어요', lipidTreated, (value) => setState(() => lipidTreated = value)),
-        SubHeading('식사 습관 · 해당하면 체크 ($count/16)'),
-        for (var i = 0; i < widget.items.length; i++)
-          CheckboxListTile(
-            dense: true,
-            contentPadding: EdgeInsets.zero,
-            value: mepa[i],
-            onChanged: (value) => setState(() {
-              mepa[i] = value ?? false;
-              mepaTouched = true;
-            }),
-            title: Text(widget.items[i]),
-          ),
-        if (!mepaTouched)
+        SubHeading('식사 습관 · 한국 성인 영양지수 ($answered/${widget.items.length})'),
+        Text('평소 식사에 가장 가까운 답을 고르세요. 18문항 모두 답해야 식사 점수가 나옵니다.', style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+        for (var i = 0; i < widget.items.length; i++) ...[
           Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: TextButton(onPressed: () => setState(() => mepaTouched = true), child: const Text('하나도 해당하지 않아요(0점으로 저장)')),
+            padding: const EdgeInsets.only(top: 14),
+            child: Text('${widget.items[i]['no']}. ${widget.items[i]['text']}  · ${widget.items[i]['domainLabel']}',
+                style: const TextStyle(fontSize: 14, height: 1.4)),
           ),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: DropdownButtonFormField<int>(
+              initialValue: nq[i],
+              isExpanded: true,
+              decoration: const InputDecoration(isDense: true),
+              hint: const Text('선택'),
+              items: [
+                for (final (index, option) in (widget.items[i]['options'] as List).indexed)
+                  DropdownMenuItem<int>(value: index, child: Text('$option')),
+              ],
+              onChanged: (value) => setState(() => nq[i] = value),
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         SaveButton('저장', onPressed: saving ? null : save),
       ]),

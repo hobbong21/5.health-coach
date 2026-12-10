@@ -15,30 +15,47 @@ async function person(label, sex) {
   return me;
 }
 const insights = async (me) => (await request("/api/insights", { cookie: me.cookie })).payload;
+// 많이 할수록 나쁜 문항: 절제 6개 + 폭음
+const BAD_WHEN_HIGH = new Set([8, 9, 10, 11, 12, 14, 18]);
 const parts = (result) => Object.fromEntries(result.le8.components.map((c) => [c.key, c.score]));
 
 test("Life's Essential 8: total only when all 8 parts exist, bands follow the public table", async () => {
   const me = await person("점수", "남");
   let result = await insights(me);
   assert.equal(result.le8.total, null, "설문 · 활동이 없으면 종합 점수를 내지 않는다");
-  assert.equal(result.mepaItems.length, 16);
+  assert.equal(result.nqItems.length, 18);
+  assert.equal(result.nq.result, null);
   assert.deepEqual(parts(result), { diet: null, activity: null, nicotine: null, sleep: null, bmi: 100, lipids: 40, glucose: 100, bp: 75 });
   assert.ok(result.le8.components.find((c) => c.key === "diet").missing);
 
   for (let offset = 1; offset <= 3; offset += 1)
     await request(`/api/care/activity/${kstDay(offset)}`, { method: "PUT", cookie: me.cookie, body: { activeMinutes: 40, sleepMinutes: 450 } });
-  const bad = await request("/api/insights/profile", { method: "PUT", cookie: me.cookie, body: { mepa: [true] } });
+  const bad = await request("/api/insights/profile", { method: "PUT", cookie: me.cookie, body: { nq: [0, 1] } });
   assert.equal(bad.response.status, 400);
-  const mepa = Array.from({ length: 16 }, (_, i) => i < 12);
-  const saved = await request("/api/insights/profile", { method: "PUT", cookie: me.cookie, body: { smoking: "former", quitYear: year - 3, homeSmoker: true, mepa, bpTreated: false } });
+  const outOfRange = await request("/api/insights/profile", { method: "PUT", cookie: me.cookie, body: { nq: Array(18).fill(5) } });
+  assert.equal(outOfRange.response.status, 400, "보기 5개짜리 문항에 6번째 보기는 없다");
+  const best = result.nqItems.map((item) => (BAD_WHEN_HIGH.has(item.no) ? 0 : item.options.length - 1));
+  const nq = [...best];
+  nq[14] = 0; // 15번 '건강한 식생활 노력' 최하 → 총점 100.1 − 16.4
+  const saved = await request("/api/insights/profile", { method: "PUT", cookie: me.cookie, body: { smoking: "former", quitYear: year - 3, homeSmoker: true, nq, bpTreated: false } });
   assert.equal(saved.response.status, 200, JSON.stringify(saved.payload));
 
   result = await insights(me);
-  // 식사 12/16 → 80, 활동 120분 → 90, 금연 3년 → 50 − 간접흡연 20 = 30, 수면 7.5시간 → 100
-  assert.deepEqual(parts(result), { diet: 80, activity: 90, nicotine: 30, sleep: 100, bmi: 100, lipids: 40, glucose: 100, bp: 75 });
-  assert.equal(result.le8.total, Math.round((80 + 90 + 30 + 100 + 100 + 40 + 100 + 75) / 8));
-  assert.equal(result.le8.total, 77);
+  assert.equal(result.nq.result.total, 83.7);
+  assert.equal(result.nq.result.grade, "상");
+  assert.equal(result.nq.result.domains.practice.score, 58.9);
+  assert.equal(result.nq.result.domains.practice.grade, "중");
+  // 식사: 영양지수 83.7 ≥ 95퍼센타일 근사 79.6 → 100, 활동 120분 → 90, 금연 3년 → 50 − 간접흡연 20 = 30, 수면 7.5시간 → 100
+  assert.deepEqual(parts(result), { diet: 100, activity: 90, nicotine: 30, sleep: 100, bmi: 100, lipids: 40, glucose: 100, bp: 75 });
+  assert.equal(result.le8.total, Math.round((100 + 90 + 30 + 100 + 100 + 40 + 100 + 75) / 8));
+  assert.equal(result.le8.total, 79);
   assert.equal(result.le8.level, "moderate", "50~79는 보통");
+
+  await request("/api/insights/profile", { method: "PUT", cookie: me.cookie, body: { nq: best.map((choice, index) => (choice === 0 ? result.nqItems[index].options.length - 1 : 0)) } });
+  const worst = await insights(me);
+  assert.equal(worst.nq.result.total, 0);
+  assert.equal(worst.nq.result.grade, "하");
+  assert.equal(parts(worst).diet, 0);
 
   await request("/api/insights/profile", { method: "PUT", cookie: me.cookie, body: { lipidTreated: true, bpTreated: true } });
   const treated = parts(await insights(me));

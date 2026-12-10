@@ -87,4 +87,4 @@ flutter test
 
 ## 건강 점수 · 위험 참고 · 약물유전체(2026-12-11)
 - 헬스케어 › 건강 점수(`insights_view.dart`) ← 서버 `backend/src/pass/insights.mjs`(`/api/insights`, 표 `insight_profile`)
-- Life's Essential 8(8개 다 있어야 종합), 2013 PCE 10년 위험(40~79세, 참고), CPIC 약물유전체(결과지 표현형 직접 입력, 참고)
+- Life's Essential 8(8개 다 있어야 종합, 식사는 한국 성인 영양지수 NQ-2021 18문항), 2013 PCE 10년 위험(40~79세, 참고), CPIC 약물유전체(결과지 표현형 직접 입력, 참고)

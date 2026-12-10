@@ -1,5 +1,6 @@
 // AI 인사이트(/api/insights/*) — 공개 · 검증된 기준만 쓴다(사용자 결정 2026-12-10).
 // 1) 건강 점수: 미국심장협회 Life's Essential 8(LE8, Lloyd-Jones 2022). 8개 항목 0~100점의 평균.
+//    식사 항목만 한국형: 한국 성인 영양지수(NQ-2021)를 한국 성인 백분위로 바꿔 LE8 점수로 매긴다.
 //    BMI는 아시아·태평양 기준 밴드를 쓴다. 8개가 다 있어야 종합 점수를 낸다(빠진 항목은 무엇을 넣으면 되는지 안내).
 // 2) 심혈관 위험 참고: 2013 ACC/AHA Pooled Cohort Equations(10년 동맥경화성 심혈관질환 위험). 40~79세만.
 //    한국인 전용 식이 없어 '백인/기타' 식을 쓰며, 동아시아인에게는 실제보다 높게 나올 수 있다고 함께 적는다.
@@ -17,14 +18,54 @@ const band = (value, lowers, points) => { let index = 0; lowers.forEach((lower, 
 const parse = (value, fallback) => { try { return JSON.parse(value) ?? fallback; } catch { return fallback; } };
 
 // ---------- 입력(설문 · 약물유전체) ----------
-export const MEPA_ITEMS = [
-  "올리브유를 하루 2큰술 이상(샐러드드레싱 · 요리 포함)", "잎채소(시금치 · 케일 · 상추 등)를 주 7회 이상", "그 밖의 채소를 하루 2회 이상",
-  "베리류(블루베리 · 딸기 등)를 주 2회 이상", "베리 말고 다른 과일을 하루 1회 이상", "붉은 고기 · 햄버거 · 베이컨 · 소시지를 주 3회 이하",
-  "튀기지 않은 생선을 주 1회 이상", "튀기지 않은 닭고기를 주 5회 이하", "일반(전지) 치즈 · 크림치즈를 주 4회 이하",
-  "버터 · 크림을 주 5회 이하", "콩류(콩 · 렌틸 · 두부 · 풋콩)를 주 3회 이상", "통곡물(통밀빵 · 현미 · 통곡물 시리얼)을 하루 3회 이상",
-  "과자 · 케이크 · 쿠키 · 사탕을 주 4회 이하", "견과류를 주 4회 이상", "패스트푸드를 주 1회 이하",
-  "술을 마시되 남성 하루 2잔 · 여성 하루 1잔 이하",
+// 한국 성인 영양지수 NQ-2021(한국영양학회, 19~64세): 18문항. 문항 · 보기는 논문 부록 1, 가중치는 표 4, 등급은 표 5.
+// (이 · 한 외, 대한영양학회지 2022;55(2):278-295, doi 10.4163/jnh.2022.55.2.278)
+// 점수 = 문항 점수(0~100) × NQ 안 문항 가중치의 합. 영역 점수 = 문항 점수 × 영역 안 경로계수의 합.
+// ⚠️ 보기별 0~100 점수표는 논문에 없어 '보기 간격을 같게' 가정했다(좋은 쪽 끝 100, 나쁜 쪽 끝 0). 공식 도구와 다를 수 있다.
+const FREQ_A = ["거의 먹지 않는다", "2주일에 1번", "일주일에 1–3번", "일주일에 4–6번", "하루에 1번 이상"];
+const FREQ_B = ["2주일에 1번 이하", "일주일에 1–3번", "일주일에 4–6번", "하루에 1번", "하루에 2번 이상"];
+export const NQ_ITEMS = [
+  { no: 1, domain: "balance", inGroup: 0.126, weight: 0.038, good: "high", text: "한 번 식사할 때 김치를 제외한 채소류를 몇 가지나 드십니까?", options: ["거의 먹지 않는다", "1가지", "2가지", "3가지", "4가지 이상"] },
+  { no: 2, domain: "balance", inGroup: 0.148, weight: 0.044, good: "high", text: "과일을 얼마나 자주 드십니까?", options: FREQ_B },
+  { no: 3, domain: "balance", inGroup: 0.068, weight: 0.020, good: "high", text: "우유 또는 유제품을 얼마나 자주 드십니까?", options: FREQ_B },
+  { no: 4, domain: "balance", inGroup: 0.089, weight: 0.027, good: "high", text: "생선류를 얼마나 자주 드십니까?", options: FREQ_A },
+  { no: 5, domain: "balance", inGroup: 0.097, weight: 0.029, good: "high", text: "콩이나 두부를 얼마나 자주 드십니까?", options: FREQ_B },
+  { no: 6, domain: "balance", inGroup: 0.146, weight: 0.044, good: "high", text: "견과류를 얼마나 자주 드십니까?", options: FREQ_A },
+  { no: 7, domain: "balance", inGroup: 0.160, weight: 0.048, good: "high", text: "전곡이나 잡곡류(현미밥, 잡곡밥, 통밀빵 등)를 얼마나 자주 드십니까?", options: ["거의 먹지 않는다", "일주일에 1–3번", "일주일에 4–6번", "하루에 1번", "하루에 2번 이상"] },
+  { no: 8, domain: "moderation", inGroup: 0.142, weight: 0.043, good: "low", text: "기름진 빵(꽈배기, 생크림빵 등)이나 스낵 과자류(감자칩, 고구마칩 등)를 얼마나 자주 드십니까?", options: FREQ_A },
+  { no: 9, domain: "moderation", inGroup: 0.189, weight: 0.057, good: "low", text: "피자, 햄버거, 프라이드치킨 등의 패스트푸드를 얼마나 자주 드십니까?", options: FREQ_A },
+  { no: 10, domain: "moderation", inGroup: 0.076, weight: 0.023, good: "low", text: "맵고 짠 국물음식(라면, 찌개류, 탕류, 국물떡볶이 등)을 얼마나 자주 드십니까?", options: FREQ_B },
+  { no: 11, domain: "moderation", inGroup: 0.148, weight: 0.044, good: "low", text: "쇠고기, 돼지고기 같은 붉은색 고기를 얼마나 자주 드십니까?", options: FREQ_A },
+  { no: 12, domain: "moderation", inGroup: 0.222, weight: 0.067, good: "low", text: "평소에 햄, 소시지, 베이컨 등의 가공육을 얼마나 자주 드십니까?", options: FREQ_A },
+  { no: 13, domain: "balance", inGroup: 0.166, weight: 0.050, good: "high", text: "일주일 동안 아침 식사를 얼마나 자주 하십니까?", options: ["거의 먹지 않는다", "일주일에 1–2번", "일주일에 3–4번", "일주일에 5–6번", "매일"] },
+  { no: 14, domain: "moderation", inGroup: 0.223, weight: 0.067, good: "low", text: "과식이나 폭식을 얼마나 자주 하십니까?", options: ["거의 하지 않는다", "한달에 1번", "2주일에 1번", "일주일에 1번", "일주일에 3–4번", "하루에 1번 이상"] },
+  { no: 15, domain: "practice", inGroup: 0.411, weight: 0.164, good: "high", text: "평소에 건강에 좋은 식생활을 하려고 얼마나 노력하십니까?", options: ["전혀 노력하지 않는다", "노력하지 않는 편이다", "보통이다", "노력하는 편이다", "매우 노력한다"] },
+  { no: 16, domain: "practice", inGroup: 0.203, weight: 0.081, good: "high", text: "외식 시 또는 가공식품을 구입할 때 영양표시를 확인하십니까?", options: ["전혀 확인하지 않는다", "확인하지 않는 편이다", "보통이다", "확인하는 편이다", "항상 확인한다"] },
+  { no: 17, domain: "practice", inGroup: 0.179, weight: 0.072, good: "high", text: "음식을 먹기 전에 손을 씻으십니까?", options: ["전혀 씻지 않는다", "씻지 않는 편이다", "보통이다", "씻는 편이다", "항상 씻는다"] },
+  { no: 18, domain: "practice", inGroup: 0.207, weight: 0.083, good: "low", text: "남자는 7잔(맥주 5캔 정도), 여자는 5잔(맥주 3캔 정도) 이상의 술을 얼마나 자주 드십니까?", options: ["최근 1년간 전혀 마시지 않았다", "한달에 1번 미만", "한달에 1번 정도", "한달에 2–4번", "일주일에 2–3번 정도", "일주일에 4번 이상"] },
 ];
+// 표 5: 전국 조사(성인 1,000명) 백분위 기준. 상 = 상위 25%(≥75퍼센타일), 하 = 하위 25%.
+const NQ_GRADES = { total: [52.7, 68.5], balance: [30.9, 55.8], moderation: [66.1, 85.3], practice: [51.8, 74.5] };
+const NQ_DOMAINS = { balance: "균형", moderation: "절제", practice: "실천" };
+const gradeOf = (value, [low, high]) => (value >= high ? "상" : value >= low ? "중" : "하");
+const itemScore = (item, choice) => { const step = 100 * choice / (item.options.length - 1); return item.good === "high" ? step : 100 - step; };
+
+/** NQ-2021 점수 · 등급. answers: 문항 순서대로 보기 번호(0부터). */
+export function nutritionQuotient(answers) {
+  if (!Array.isArray(answers) || answers.length !== NQ_ITEMS.length) return null;
+  const scores = NQ_ITEMS.map((item, index) => itemScore(item, answers[index]));
+  const round = (value) => Math.round(value * 10) / 10;
+  // 표 4의 문항 가중치 합은 반올림 때문에 1.001이라 100을 넘지 않게 자른다.
+  const total = Math.min(100, round(scores.reduce((sum, score, index) => sum + score * NQ_ITEMS[index].weight, 0)));
+  const domains = Object.fromEntries(Object.keys(NQ_DOMAINS).map((key) => {
+    const value = round(scores.reduce((sum, score, index) => sum + (NQ_ITEMS[index].domain === key ? score * NQ_ITEMS[index].inGroup : 0), 0));
+    return [key, { label: NQ_DOMAINS[key], score: value, grade: gradeOf(value, NQ_GRADES[key]) }];
+  }));
+  return { total, grade: gradeOf(total, NQ_GRADES.total), domains };
+}
+// LE8 식사 점수는 '한국 성인 중 백분위'로 매긴다(LE8: 95↑ 100, 75~94 80, 50~74 50, 25~49 25, 25 미만 0).
+// 25 · 75퍼센타일은 논문 표 5(52.7 · 68.5). 50퍼센타일은 논문 평균 60.8로, 95퍼센타일은 평균 + 1.645 × 표준편차 11.4 = 79.6으로 근사했다.
+const NQ_PERCENTILE_CUTS = [-Infinity, 52.7, 60.8, 68.5, 79.6];
 export const PGX_GENES = {
   CYP2C19: ["ultrarapid", "rapid", "normal", "intermediate", "poor"],
   CYP2C9: ["normal", "intermediate", "poor"],
@@ -70,7 +111,7 @@ function profileOf(userId) {
   return {
     smoking: row?.smoking ?? null, quitYear: row?.quit_year ?? null, ndsCurrent: bool(row?.nds_current), homeSmoker: bool(row?.home_smoker),
     diabetes: bool(row?.diabetes), hba1c: row?.hba1c ?? null, bpTreated: bool(row?.bp_treated), lipidTreated: bool(row?.lipid_treated),
-    mepa: parse(row?.mepa, null), pgx: parse(row?.pgx, {}), updatedAt: row?.updated_at ?? null,
+    nq: parse(row?.nq, null), pgx: parse(row?.pgx, {}), updatedAt: row?.updated_at ?? null,
   };
 }
 
@@ -118,11 +159,10 @@ export function lifesEssential8(userId) {
   const components = [];
   const add = (key, label, score, basis, missing = null) => components.push({ key, label, score: score == null ? null : Math.max(0, Math.round(score)), basis, missing });
 
-  // 1 식사(MEPA 16문항 합 → 0 · 25 · 50 · 80 · 100)
-  if (Array.isArray(profile.mepa) && profile.mepa.length === 16) {
-    const total = profile.mepa.filter(Boolean).length;
-    add("diet", "식사", band(total, [-Infinity, 4, 8, 12, 15], [0, 25, 50, 80, 100]), `식사 설문 ${total}/16`);
-  } else add("diet", "식사", null, null, "식사 설문(16문항)을 해 주세요");
+  // 1 식사: 한국 성인 영양지수(NQ-2021) → 한국 성인 중 백분위 → LE8 점수
+  const nq = nutritionQuotient(profile.nq);
+  if (nq) add("diet", "식사", band(nq.total, NQ_PERCENTILE_CUTS, [0, 25, 50, 80, 100]), `한국 성인 영양지수 ${nq.total}점(${nq.grade})`);
+  else add("diet", "식사", null, null, "식사 설문(한국 성인 영양지수 18문항)을 해 주세요");
 
   // 2 신체활동(최근 7일 활동 시간 합, 분/주)
   const week = activityDays(userId, 7, today).filter((day) => day.activeMinutes != null);
@@ -255,6 +295,17 @@ export function pharmacogenomics(userId) {
   };
 }
 
+/** 화면용 영양지수 결과 + 대상 연령 안내. */
+function nqView(userId) {
+  const result = nutritionQuotient(profileOf(userId).nq);
+  const age = ageOf(userId);
+  return {
+    result,
+    ageNote: age != null && (age < 19 || age > 64) ? "한국 성인 영양지수는 19~64세용입니다. 다른 나이에는 참고로만 보세요." : null,
+    basis: "한국영양학회 성인 영양지수(NQ-2021). 등급은 한국 성인 1,000명 조사의 백분위(상 = 상위 25%, 하 = 하위 25%). 보기별 점수는 논문에 없어 간격을 같게 계산했습니다.",
+  };
+}
+
 /** AI 문맥용 한 줄. */
 export function insightsContext(userId) {
   const le8 = lifesEssential8(userId);
@@ -266,7 +317,9 @@ export function createInsightsRouter() {
   router.use("/insights", auth);
   router.get("/insights", (request, response) => {
     response.json({
-      ok: true, profile: profileOf(request.user.id), mepaItems: MEPA_ITEMS,
+      ok: true, profile: profileOf(request.user.id),
+      nqItems: NQ_ITEMS.map(({ no, domain, text, options }) => ({ no, domain, domainLabel: NQ_DOMAINS[domain], text, options })),
+      nq: nqView(request.user.id),
       le8: lifesEssential8(request.user.id), cvdRisk: pooledCohortRisk(request.user.id), pgx: pharmacogenomics(request.user.id),
     });
   });
@@ -279,19 +332,20 @@ export function createInsightsRouter() {
     for (const key of ["ndsCurrent", "homeSmoker", "diabetes", "bpTreated", "lipidTreated"])
       if (body[key] !== undefined && body[key] !== null && typeof body[key] !== "boolean") return invalid(response, `${key}는 true · false · null입니다`);
     if (body.hba1c !== undefined && body.hba1c !== null && !(typeof body.hba1c === "number" && body.hba1c >= 3 && body.hba1c <= 20)) return invalid(response, "당화혈색소는 3~20%입니다");
-    if (body.mepa !== undefined && body.mepa !== null && !(Array.isArray(body.mepa) && body.mepa.length === 16 && body.mepa.every((value) => typeof value === "boolean"))) return invalid(response, "식사 설문은 16개 예/아니오입니다");
+    if (body.nq !== undefined && body.nq !== null && !(Array.isArray(body.nq) && body.nq.length === NQ_ITEMS.length
+      && body.nq.every((value, index) => Number.isInteger(value) && value >= 0 && value < NQ_ITEMS[index].options.length))) return invalid(response, `식사 설문은 ${NQ_ITEMS.length}문항 모두 답해 주세요`);
     if (body.pgx !== undefined) {
       if (typeof body.pgx !== "object" || body.pgx === null || Array.isArray(body.pgx)) return invalid(response, "약물유전체 값 형식이 올바르지 않습니다");
       for (const [gene, value] of Object.entries(body.pgx)) if (!PGX_GENES[gene] || (value !== null && !PGX_GENES[gene].includes(value))) return invalid(response, `알 수 없는 유전자 · 표현형입니다: ${gene}`);
     }
     const pgx = body.pgx === undefined ? current.pgx : Object.fromEntries(Object.entries(body.pgx).filter(([, value]) => value));
     const toInt = (value) => (value == null ? null : value ? 1 : 0);
-    database.prepare(`INSERT INTO insight_profile(user_id, smoking, quit_year, nds_current, home_smoker, diabetes, hba1c, bp_treated, lipid_treated, mepa, pgx, updated_at)
+    database.prepare(`INSERT INTO insight_profile(user_id, smoking, quit_year, nds_current, home_smoker, diabetes, hba1c, bp_treated, lipid_treated, nq, pgx, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET smoking = excluded.smoking, quit_year = excluded.quit_year,
       nds_current = excluded.nds_current, home_smoker = excluded.home_smoker, diabetes = excluded.diabetes, hba1c = excluded.hba1c,
-      bp_treated = excluded.bp_treated, lipid_treated = excluded.lipid_treated, mepa = excluded.mepa, pgx = excluded.pgx, updated_at = excluded.updated_at`)
+      bp_treated = excluded.bp_treated, lipid_treated = excluded.lipid_treated, nq = excluded.nq, pgx = excluded.pgx, updated_at = excluded.updated_at`)
       .run(request.user.id, flag("smoking"), flag("quitYear"), toInt(flag("ndsCurrent")), toInt(flag("homeSmoker")), toInt(flag("diabetes")), flag("hba1c"),
-        toInt(flag("bpTreated")), toInt(flag("lipidTreated")), JSON.stringify(flag("mepa")), JSON.stringify(pgx), nowIso());
+        toInt(flag("bpTreated")), toInt(flag("lipidTreated")), JSON.stringify(flag("nq")), JSON.stringify(pgx), nowIso());
     response.json({ ok: true, profile: profileOf(request.user.id) });
   });
   return router;
