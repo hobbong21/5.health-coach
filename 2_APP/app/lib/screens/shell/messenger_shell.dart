@@ -304,7 +304,7 @@ class _Workspace extends StatelessWidget {
       'relations' => const RelationsView(),
       'myid' => const MyIdView(),
       'points' => const PointsView(),
-      'healthcare' => const HealthcareView(),
+      'healthcare' => HealthcareView(key: ValueKey('healthcare${chats.healthcareOpens}')),
       'notices' => const NoticesView(),
       'payments' => const PaymentsView(),
       'guardian' => const GuardianView(),

@@ -2,7 +2,10 @@
 // 참고 프로젝트: khub personal-healthdata(개인 건강 플랫폼). 그 프로젝트의 임의 점수식(건강 점수·가족 위험 %)은 옮기지 않고,
 // 기록된 사실과 공개된 참고 범위(학회·국가검진 기준)만 보여 준다. 판정은 '참고'이며 진단이 아니다.
 import { randomUUID } from "node:crypto";
-import { Router } from "express";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import express, { Router } from "express";
+import { filesDir } from "./records.mjs";
 import { database } from "../db/database.mjs";
 import { checkHealthSignals } from "./guardian.mjs";
 import { auth, fail, invalid, nowIso, rateLimit } from "../auth/core.mjs";
@@ -400,6 +403,63 @@ export function createCareRouter({ io } = {}) {
     if (taken) database.prepare("INSERT OR IGNORE INTO medication_logs(medication_id, user_id, date, slot, taken_at) VALUES (?, ?, ?, ?, ?)").run(med.id, request.user.id, date, slot, nowIso());
     else database.prepare("DELETE FROM medication_logs WHERE medication_id = ? AND date = ? AND slot = ?").run(med.id, date, slot);
     response.json({ ok: true, today: medicationsToday(request.user.id) });
+  });
+
+  // ----- 복약 사진: 먹은 약을 찍어 바로 저장(같이 고른 복용 시각은 먹음으로 체크) -----
+  const PHOTO_MIMES = { "image/jpeg": [0xff, 0xd8, 0xff], "image/png": [0x89, 0x50, 0x4e, 0x47] };
+  const photoPath = (userId, id) => join(filesDir(), userId, `med-${id}`);
+  const photoOut = (row) => ({ id: row.id, date: row.date, size: row.size, doses: parse(row.doses, []), note: row.note, createdAt: row.created_at });
+  router.get("/care/med-photos", (request, response) => {
+    const date = DAY.test(request.query.date ?? "") ? request.query.date : todayKst();
+    const rows = database.prepare("SELECT * FROM med_photos WHERE user_id = ? AND date = ? ORDER BY created_at DESC").all(request.user.id, date);
+    response.json({ ok: true, date, photos: rows.map(photoOut) });
+  });
+  router.post("/care/med-photos", limit("med-photos", 30, 600_000), express.raw({ type: Object.keys(PHOTO_MIMES), limit: 5 * 1024 * 1024 }), (request, response) => {
+    const mime = `${request.headers["content-type"] ?? ""}`.split(";")[0].trim();
+    const body = request.body;
+    if (!PHOTO_MIMES[mime] || !Buffer.isBuffer(body) || !body.length) return invalid(response, "JPG 또는 PNG 사진만 저장할 수 있습니다(5MB 이하)");
+    if (!PHOTO_MIMES[mime].every((byte, index) => body[index] === byte)) return invalid(response, "사진 내용이 형식과 다릅니다");
+    let doses = [];
+    let note = null;
+    try {
+      doses = JSON.parse(decodeURIComponent(`${request.headers["x-doses"] ?? "[]"}`));
+      note = text(decodeURIComponent(`${request.headers["x-note"] ?? ""}`), 200);
+    } catch { return invalid(response, "복용 시각 정보가 올바르지 않습니다"); }
+    if (!Array.isArray(doses) || doses.length > 20) return invalid(response, "복용 시각 정보가 올바르지 않습니다");
+    const today = todayKst();
+    const checked = [];
+    for (const dose of doses) {
+      const med = database.prepare("SELECT * FROM medications WHERE id = ? AND user_id = ?").get(dose?.medicationId, request.user.id);
+      if (!med || !parse(med.times, []).includes(dose.slot)) return invalid(response, "내 약의 복용 시각만 고를 수 있습니다");
+      checked.push({ medicationId: med.id, slot: dose.slot, name: med.name });
+    }
+    const id = randomUUID();
+    const path = photoPath(request.user.id, id);
+    mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+    writeFileSync(path, body, { mode: 0o600 });
+    const now = nowIso();
+    database.transaction(() => {
+      database.prepare("INSERT INTO med_photos(id, user_id, date, mime, size, doses, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+        .run(id, request.user.id, today, mime, body.length, JSON.stringify(checked), note, now);
+      for (const dose of checked) database.prepare("INSERT OR IGNORE INTO medication_logs(medication_id, user_id, date, slot, taken_at) VALUES (?, ?, ?, ?, ?)").run(dose.medicationId, request.user.id, today, dose.slot, now);
+    })();
+    response.status(201).json({ ok: true, photo: photoOut(database.prepare("SELECT * FROM med_photos WHERE id = ?").get(id)), today: medicationsToday(request.user.id) });
+  });
+  router.get("/care/med-photos/:id", (request, response) => {
+    const row = database.prepare("SELECT * FROM med_photos WHERE id = ? AND user_id = ?").get(request.params.id, request.user.id);
+    if (!row) return fail(response, 404, "not_found", "사진 없음");
+    let body;
+    try { body = readFileSync(photoPath(request.user.id, row.id)); } catch { return fail(response, 404, "not_found", "사진 파일이 없습니다"); }
+    response.setHeader("Content-Type", row.mime);
+    response.setHeader("Cache-Control", "private, no-store");
+    response.setHeader("X-Content-Type-Options", "nosniff");
+    response.send(body);
+  });
+  router.delete("/care/med-photos/:id", (request, response) => {
+    const result = database.prepare("DELETE FROM med_photos WHERE id = ? AND user_id = ?").run(request.params.id, request.user.id);
+    if (!result.changes) return fail(response, 404, "not_found", "사진 없음");
+    rmSync(photoPath(request.user.id, request.params.id), { force: true });
+    response.json({ ok: true });
   });
 
   // ----- 진료 기록 · 검사 결과 -----

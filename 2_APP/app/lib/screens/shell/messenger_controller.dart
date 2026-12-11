@@ -226,6 +226,9 @@ class MessengerController extends ChangeNotifier {
   /// 안심 케어 · 관계 화면으로 바로 열 때마다 늘어난다('가족' 탭이 그 구역으로 다시 열림).
   int familyOpens = 0;
 
+  /// 헬스케어를 열 때마다 늘어난다(이미 헬스케어 화면이어도 바로가기 항목 · 카드 목록으로 다시 열림).
+  int healthcareOpens = 0;
+
   void setView(String value) {
     // 안심 케어 · 관계 네트워크는 하단 '가족' 탭 안에 있다(그 구역으로 연다).
     if (value == 'guardian' || value == 'relations') {
@@ -233,6 +236,7 @@ class MessengerController extends ChangeNotifier {
       familyOpens += 1;
       value = 'family';
     }
+    if (value == 'healthcare') healthcareOpens += 1;
     view = value;
     threadOpen = false;
     detailOpen = false;

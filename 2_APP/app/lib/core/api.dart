@@ -86,6 +86,10 @@ class ApiClient {
   Future<dynamic> upload(String path, List<int> bytes, String mime, String filename) =>
       _raw('POST', path, bytes: bytes, headers: {'Content-Type': mime, 'x-filename': Uri.encodeComponent(filename)});
 
+  /// 파일 올리기 + 추가 헤더(예: 복약 사진의 x-doses).
+  Future<dynamic> uploadWith(String path, List<int> bytes, String mime, Map<String, String> headers) =>
+      _raw('POST', path, bytes: bytes, headers: {'Content-Type': mime, ...headers});
+
   /// 파일 받기(바이트 그대로).
   Future<List<int>> getBytes(String path) async => await _raw('GET', path, binary: true) as List<int>;
 

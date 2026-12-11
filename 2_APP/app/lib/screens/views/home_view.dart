@@ -60,6 +60,7 @@ class HomeView extends StatelessWidget {
           ),
           // CTA 순서(2026-12-11): 위험 알림 → 닥터 → 오늘 할 일 → 가족 지키기 → 가족 건강 → 내 정보.
           const _AlertBanner(),
+          const _TodayNotice(),
           HomeDoctorChat(consultant: consultant, family: family, shared: shared),
           _Today(today: today),
           const GuardianSummaryCard(),
@@ -317,6 +318,68 @@ class _Today extends StatelessWidget {
   Future<void> _recordBp(BuildContext context) async {
     final chats = context.read<MessengerController>();
     if (await showVitalEntry(context, initial: 'bp') != null) chats.refreshDoctor();
+  }
+}
+
+/// 오늘의 공지: 오늘 올라온 공지(없으면 가장 최근 공지)를 홈 맨 위에. 공지가 하나도 없으면 숨김.
+class _TodayNotice extends StatefulWidget {
+  const _TodayNotice();
+
+  @override
+  State<_TodayNotice> createState() => _TodayNoticeState();
+}
+
+class _TodayNoticeState extends State<_TodayNotice> {
+  late final Future<List> notices = context.read<AppSession>().api.get('/notices').then((value) => (value as Map)['notices'] as List).catchError((_) => <dynamic>[]);
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List>(
+      future: notices,
+      builder: (context, snapshot) {
+        final notices = (snapshot.data ?? const []).cast<Map>();
+        if (notices.isEmpty) return const SizedBox.shrink();
+        final now = DateTime.now();
+        bool isToday(Map notice) {
+          final at = DateTime.tryParse('${notice['createdAt']}')?.toLocal();
+          return at != null && at.year == now.year && at.month == now.month && at.day == now.day;
+        }
+        final today = notices.where(isToday).toList();
+        final shown = today.isNotEmpty ? today.first : notices.first;
+        final primary = context.cs.primary;
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+          child: Material(
+            color: primary.withValues(alpha: .08),
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => context.read<MessengerController>().setView('notices'),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(Icons.campaign_outlined, color: primary),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        Text(today.isNotEmpty ? '오늘의 공지' : '최근 공지', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: primary)),
+                        if (today.length > 1) Text('  외 ${today.length - 1}건', style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
+                        if (today.isEmpty) Text('  ${dateText(shown['createdAt'])}', style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
+                      ]),
+                      const SizedBox(height: 2),
+                      if ('${shown['title'] ?? ''}'.isNotEmpty) Text('${shown['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                      Text('${shown['body']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
+                    ]),
+                  ),
+                  Icon(Icons.chevron_right, color: context.gp.secondaryText),
+                ]),
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 }
 

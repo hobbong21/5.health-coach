@@ -1,3 +1,4 @@
+import 'med_photo.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -631,6 +632,7 @@ class _MedicationsTabState extends State<MedicationsTab> {
                 ),
             ],
           ),
+          MedPhotoSection(doses: doses, onSaved: reload),
           Section(
             title: '내 약',
             trailing: QuietButton('+ 약 추가', onPressed: () => edit()),

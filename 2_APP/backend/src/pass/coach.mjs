@@ -168,6 +168,45 @@ export function activityDays(userId, days = 14, until = todayKst()) {
   }
   return [...byDay.values()];
 }
+// ---------- 오늘의 움직임: 걸음 수 · 스마트 디바이스 사용 시간과 단계별 문구 ----------
+// 걸음 단계(2천 · 5천 · 1만 보)를 넘을 때마다 격려 문구가 바뀐다. 사용 시간 문구는 생활 습관 주의 환기용(진단 아님).
+export const STEP_TIERS = [
+  { min: 0, next: 2000, level: "start", title: "오늘의 첫걸음을 떼 볼까요?", body: "가볍게 10분만 걸어도 1,000보쯤이에요. 지금 일어나 한 바퀴 돌아봐요." },
+  { min: 2000, next: 5000, level: "good", title: "2천 보 돌파! 몸이 깨어나고 있어요", body: "좋은 출발이에요. 5천 보까지 조금만 더 가 볼까요?" },
+  { min: 5000, next: 10000, level: "great", title: "5천 보 달성! 절반을 넘었어요", body: "꾸준히 움직이는 당신, 멋져요. 1만 보가 눈앞이에요!" },
+  { min: 10000, next: null, level: "best", title: "1만 보 달성! 오늘 정말 대단해요 🎉", body: "심장과 다리가 기뻐하고 있어요. 충분히 쉬고 물도 챙겨 드세요." },
+];
+export const SCREEN_TIERS = [
+  { min: 0, level: "normal", title: "화면 사용이 적당해요", body: "눈과 뇌가 편안한 하루예요. 이대로 유지해요." },
+  { min: 60, level: "normal", title: "1시간 넘게 화면을 봤어요", body: "20분마다 20초씩 6m 먼 곳을 바라보면 눈이 덜 피로해요." },
+  { min: 120, level: "caution", title: "2시간 넘었어요, 집중력이 흐려지고 있어요", body: "잠깐 일어나 스트레칭하거나 5분 산책을 다녀와요." },
+  { min: 240, level: "high", title: "4시간 경고! 뇌가 지쳐 가고 있어요", body: "화면을 내려놓고 눈을 감거나 가족과 이야기를 나눠 보세요." },
+  { min: 360, level: "high", title: "6시간 위험! 뇌가 줄어들고 있어요 😵", body: "지금 바로 화면을 끄고 몸을 움직이세요. 잠들기 1시간 전엔 휴대폰을 멀리 두세요." },
+];
+const tierOf = (tiers, value) => [...tiers].reverse().find((tier) => value >= tier.min) ?? tiers[0];
+export function todayMove(userId) {
+  const today = todayKst();
+  const rows = database.prepare("SELECT source, steps, updated_at FROM activity_logs WHERE user_id = ? AND date = ? AND steps IS NOT NULL").all(userId, today)
+    .sort((a, b) => SOURCE_ORDER[a.source] - SOURCE_ORDER[b.source]);
+  const stepRow = rows[0] ?? null;
+  const screenRow = database.prepare("SELECT * FROM screen_time WHERE user_id = ? AND date = ?").get(userId, today);
+  const steps = stepRow ? stepRow.steps : null;
+  const stepTier = tierOf(STEP_TIERS, steps ?? 0);
+  const screenTier = screenRow ? tierOf(SCREEN_TIERS, screenRow.minutes) : null;
+  return {
+    date: today,
+    steps: {
+      value: steps, source: stepRow?.source ?? null, updatedAt: stepRow?.updated_at ?? null,
+      tier: { ...stepTier, toNext: stepTier.next == null ? 0 : stepTier.next - (steps ?? 0) },
+      milestones: STEP_TIERS.slice(1).map((tier) => tier.min),
+    },
+    screen: {
+      minutes: screenRow?.minutes ?? null, source: screenRow?.source ?? null, updatedAt: screenRow?.updated_at ?? null,
+      tier: screenTier,
+    },
+  };
+}
+
 function movement(userId, today) {
   const days = activityDays(userId, 8, today);
   const yesterday = days.find((day) => day.date === addDays(today, -1));
@@ -494,6 +533,19 @@ export function createCoachRouter({ io } = {}) {
     if (values.every((value) => value === null)) return "걸음 수·활동 시간·수면 중 하나는 있어야 합니다";
     return null;
   };
+  router.get("/care/today-move", auth, (request, response) => response.json({ ok: true, ...todayMove(request.user.id) }));
+  router.put("/care/screen-time/:date", auth, limit("screen-time", 60), (request, response) => {
+    const { date } = request.params;
+    const { minutes, source = "manual" } = request.body ?? {};
+    if (!DAY.test(date) || date > todayKst() || date < addDays(todayKst(), -30)) return invalid(response, "날짜가 올바르지 않습니다(최근 30일)");
+    if (!Number.isInteger(minutes) || minutes < 0 || minutes > 1440) return invalid(response, "사용 시간은 0~1440분 정수입니다");
+    if (!["device", "manual"].includes(source)) return invalid(response, "source는 device 또는 manual입니다");
+    database.prepare(`INSERT INTO screen_time(user_id, date, minutes, source, updated_at) VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(user_id, date) DO UPDATE SET minutes = excluded.minutes, source = excluded.source, updated_at = excluded.updated_at`)
+      .run(request.user.id, date, minutes, source, nowIso());
+    if (source === "device") touchSignal(request.user.id, "device");
+    response.json({ ok: true, ...todayMove(request.user.id) });
+  });
   router.get("/care/activity", auth, (request, response) => {
     const days = Math.min(Math.max(Number.parseInt(request.query.days ?? "14", 10) || 14, 1), 90);
     response.json({ ok: true, days: activityDays(request.user.id, days).reverse() });

@@ -545,6 +545,28 @@ database.exec(`
     updated_at TEXT NOT NULL
   );
   -- AI 인사이트 입력(2026-12-10): Life's Essential 8 설문(흡연 · 식사: nq 열 = 한국 성인 영양지수 NQ-2021 18문항 답, mepa 열은 예전 값) · 당뇨/약 복용 · 약물유전체 검사 결과(사용자가 결과지 보고 입력)
+  -- 스마트 디바이스(휴대폰) 사용 시간: 하루 1행. source: device(안드로이드 사용 기록) · manual
+  CREATE TABLE IF NOT EXISTS screen_time (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    date TEXT NOT NULL,
+    minutes INTEGER NOT NULL,
+    source TEXT NOT NULL CHECK (source IN ('device', 'manual')),
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, date)
+  );
+  -- 복약 사진: 먹은 약을 찍어 남긴 기록(파일은 data/files/<user>/med-<id>). doses: [{medicationId, slot}]
+  CREATE TABLE IF NOT EXISTS med_photos (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    date TEXT NOT NULL,
+    mime TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    doses TEXT NOT NULL,
+    note TEXT,
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS med_photos_user_idx ON med_photos(user_id, date);
+
   -- 안심 케어(월 정액): 구독, 모니터링 연결(대상자 동의 필수), 대상자 최근 위치, 위험 알림.
   CREATE TABLE IF NOT EXISTS subscriptions (
     user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,

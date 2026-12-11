@@ -31,11 +31,12 @@ class HealthcareView extends StatefulWidget {
 
 class _HealthcareViewState extends State<HealthcareView> {
   // 건강 홈 · 닥터가 HealthcareView.tab을 정하고 열면 그 항목으로, 하단 메뉴로 열면 카드 목록(home)으로.
-  late String tab = HealthcareView.tab;
+  late String tab;
 
   @override
   void initState() {
     super.initState();
+    tab = HealthcareView.tab; // 먼저 읽고(late 지연 평가로 'home'이 되던 문제), 다음 열기는 카드 목록으로.
     HealthcareView.tab = 'home';
   }
 

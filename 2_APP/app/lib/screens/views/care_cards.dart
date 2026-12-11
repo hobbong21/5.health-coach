@@ -1,3 +1,4 @@
+import 'today_move_card.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -180,6 +181,7 @@ class CareHub extends StatelessWidget {
           ContentWidth(
             maxWidth: 980,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const TodayMoveCard(),
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
                 child: Text('항목을 누르면 결과를 보고, 결과 카드를 누르면 기록을 입력합니다.', style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),

@@ -114,3 +114,10 @@ flutter test
 - 앱 이름 `core/brand.dart`(kAppName · kAppSubtitle).
 - 하단 메뉴 홈 · 헬스케어 · ＋ 기록(`shell/quick_record.dart`) · 가족(`views/family_view.dart`) · 대화. 상단 🔔 알림(`views/alerts_view.dart`) · 설정.
 - `setView('guardian' | 'relations')`는 '가족' 탭의 해당 구역으로 연다.
+
+## 오늘의 움직임 · 사진 복약 · 오늘의 공지 (2026-12-11)
+
+- `views/today_move_card.dart`: 헬스케어 맨 위 걸음 · 화면 사용 시간(문구는 서버 `/care/today-move`).
+- `core/screen_time.dart` + `MainActivity.kt`(채널 `hc/screen_time`): 안드로이드 사용 기록(`PACKAGE_USAGE_STATS`, 설정에서 허용).
+- `views/med_photo.dart`: 복약 사진 저장 → 고른 복용 시각 체크(`/care/med-photos`).
+- 홈 `_TodayNotice`: 오늘의 공지 칸.
