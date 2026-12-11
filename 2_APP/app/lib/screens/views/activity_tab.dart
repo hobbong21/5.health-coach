@@ -7,12 +7,16 @@ import '../../core/theme.dart';
 import '../../widgets/charts.dart';
 import '../../widgets/common.dart';
 import '../../widgets/kit.dart';
+import 'care_cards.dart';
 
 /// 헬스케어 › 활동: 걸음 수 · 활동 시간 · 수면(서버 /api/care/activity).
 /// 휴대폰 앱에서는 건강 데이터(Health Connect · 건강 앱)를 읽어 오고, 웹에서는 직접 적는다.
 /// AI 컨설턴트 닥터의 아침 브리핑(움직임 · 생체 리듬)이 이 기록을 쓴다.
 class ActivityTab extends StatefulWidget {
-  const ActivityTab({super.key});
+  const ActivityTab({super.key, this.entry = false});
+
+  /// false: 결과 카드 · 그래프, true: 직접 입력 · 휴대폰에서 가져오기.
+  final bool entry;
 
   @override
   State<ActivityTab> createState() => _ActivityTabState();
@@ -24,6 +28,32 @@ String _day(DateTime time) =>
 String sleepText(num? minutes) => minutes == null ? '-' : '${minutes ~/ 60}시간 ${(minutes % 60).round()}분';
 
 class _ActivityTabState extends State<ActivityTab> {
+  Future<void> openEntry() async {
+    await openEntryPage(context, '활동 · 수면 입력', const ActivityTab(entry: true));
+    if (mounted) loader.currentState?.reload();
+  }
+
+  Widget _todayCard(BuildContext context, List<Map> days) {
+    final todayKey = _day(DateTime.now());
+    final yesterdayKey = _day(DateTime.now().subtract(const Duration(days: 1)));
+    final today = days.where((day) => day['date'] == todayKey).firstOrNull;
+    final yesterday = days.where((day) => day['date'] == yesterdayKey).firstOrNull;
+    final shown = today ?? yesterday;
+    return ResultCard(
+      title: shown == today && today != null ? '오늘 기록' : '어제 기록',
+      icon: Icons.directions_walk,
+      empty: shown == null,
+      detail: shown == null
+          ? '걸음 수 · 활동 시간 · 수면을 직접 적거나 휴대폰 건강 데이터에서 가져오세요'
+          : '활동 ${shown['activeMinutes'] ?? '-'}분 · 수면 ${sleepText(shown['sleepMinutes'] as num?)}',
+      value: shown?['steps'] == null ? (shown == null ? null : '걸음 -') : '${shown!['steps']}보',
+      status: shown == null ? null : ((shown['sources'] as List).any((source) => source != 'manual') ? '휴대폰' : '직접 입력'),
+      level: 'normal',
+      action: '입력 · 가져오기',
+      onTap: openEntry,
+    );
+  }
+
   final loader = GlobalKey<LoaderState>();
   final steps = TextEditingController();
   final active = TextEditingController();
@@ -80,7 +110,11 @@ class _ActivityTabState extends State<ActivityTab> {
       for (final controller in [steps, active, sleepHours, sleepMinutes]) {
         controller.clear();
       }
-      loader.currentState?.reload();
+      if (widget.entry) {
+        Navigator.of(context).pop(true);
+      } else {
+        loader.currentState?.reload();
+      }
     }
   }
 
@@ -100,34 +134,41 @@ class _ActivityTabState extends State<ActivityTab> {
         final days = all.where((day) => '${day['date']}'.compareTo(cutoff) >= 0).toList();
         final maxSteps = days.fold<num>(0, (max, day) => (day['steps'] as num? ?? 0) > max ? day['steps'] as num : max);
         return WorkspaceList(children: [
+          if (widget.entry) ...[
           Section(title: '휴대폰 건강 데이터', children: [
-            if (DeviceHealth.supported) ...[
-              Text('${DeviceHealth.label}에서 최근 14일의 걸음 수 · 수면 · 운동 시간과, 스마트워치가 남긴 최근 30일의 심박 · 심박변이도 · 산소포화도 · 수면 단계 · 혈압 · 혈당 · 체중을 읽어 옵니다(읽기만, 쓰지 않음). '
-                  '갤럭시워치는 삼성 헬스, 그 밖의 워치는 각 앱에서 ${DeviceHealth.label}에 기록을 보내도록 켜 두세요.',
-                  style: TextStyle(height: 1.5, color: context.gp.secondaryText)),
-              FormFooter(actions: [SaveButton(syncing ? '가져오는 중…' : '${DeviceHealth.label}에서 가져오기', onPressed: syncing ? null : sync)]),
-            ] else
-              Text('웹에서는 휴대폰 건강 데이터를 읽을 수 없습니다. Gpass 앱에서 연결하거나 아래에 직접 적어 주세요.',
-                  style: TextStyle(height: 1.5, color: context.gp.secondaryText)),
-          ]),
-          Section(title: '직접 입력', children: [
-            Wrap(spacing: 6, children: [
-              for (final (offset, label) in const [(0, '오늘'), (1, '어제')])
-                ChoiceChip(label: Text(label), selected: dayOffset == offset, onSelected: (_) => setState(() => dayOffset = offset)),
+              if (DeviceHealth.supported) ...[
+                Text('${DeviceHealth.label}에서 최근 14일의 걸음 수 · 수면 · 운동 시간과, 스마트워치가 남긴 최근 30일의 심박 · 심박변이도 · 산소포화도 · 수면 단계 · 혈압 · 혈당 · 체중을 읽어 옵니다(읽기만, 쓰지 않음). '
+                    '갤럭시워치는 삼성 헬스, 그 밖의 워치는 각 앱에서 ${DeviceHealth.label}에 기록을 보내도록 켜 두세요.',
+                    style: TextStyle(height: 1.5, color: context.gp.secondaryText)),
+                FormFooter(actions: [SaveButton(syncing ? '가져오는 중…' : '${DeviceHealth.label}에서 가져오기', onPressed: syncing ? null : sync)]),
+              ] else
+                Text('웹에서는 휴대폰 건강 데이터를 읽을 수 없습니다. Gpass 앱에서 연결하거나 아래에 직접 적어 주세요.',
+                    style: TextStyle(height: 1.5, color: context.gp.secondaryText)),
             ]),
-            const SizedBox(height: 12),
-            Row(children: [
-              Expanded(child: LabeledField(label: '걸음 수', controller: steps, keyboardType: TextInputType.number, hint: '예: 6500')),
-              const SizedBox(width: 12),
-              Expanded(child: LabeledField(label: '활동 시간(분)', controller: active, keyboardType: TextInputType.number, hint: '숨이 찰 정도 운동')),
+            Section(title: '직접 입력', children: [
+              Wrap(spacing: 6, children: [
+                for (final (offset, label) in const [(0, '오늘'), (1, '어제')])
+                  ChoiceChip(label: Text(label), selected: dayOffset == offset, onSelected: (_) => setState(() => dayOffset = offset)),
+              ]),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(child: LabeledField(label: '걸음 수', controller: steps, keyboardType: TextInputType.number, hint: '예: 6500')),
+                const SizedBox(width: 12),
+                Expanded(child: LabeledField(label: '활동 시간(분)', controller: active, keyboardType: TextInputType.number, hint: '숨이 찰 정도 운동')),
+              ]),
+              Row(children: [
+                Expanded(child: LabeledField(label: '잔 시간(시간)', controller: sleepHours, keyboardType: TextInputType.number, hint: '예: 7')),
+                const SizedBox(width: 12),
+                Expanded(child: LabeledField(label: '분', controller: sleepMinutes, keyboardType: TextInputType.number, hint: '예: 30')),
+              ]),
+              FormFooter(note: '수면은 깬 날짜에 적습니다(어젯밤 잠 → 오늘).', actions: [SaveButton('저장', onPressed: save)]),
             ]),
-            Row(children: [
-              Expanded(child: LabeledField(label: '잔 시간(시간)', controller: sleepHours, keyboardType: TextInputType.number, hint: '예: 7')),
-              const SizedBox(width: 12),
-              Expanded(child: LabeledField(label: '분', controller: sleepMinutes, keyboardType: TextInputType.number, hint: '예: 30')),
-            ]),
-            FormFooter(note: '수면은 깬 날짜에 적습니다(어젯밤 잠 → 오늘).', actions: [SaveButton('저장', onPressed: save)]),
-          ]),
+          ] else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+              child: CardGrid(children: [_todayCard(context, all)]),
+            ),
+          if (!widget.entry) ...[
           _ActivityCharts(days: all),
           Section(
             title: '최근 14일',
@@ -152,6 +193,7 @@ class _ActivityTabState extends State<ActivityTab> {
           ),
           _WearableSection(data: wearable, onCleared: () => loader.currentState?.reload()),
           const Footnote('활동 시간은 WHO 권고(중강도 신체활동 주 150분 이상)와 견주어 브리핑에 씁니다.'),
+          ],
         ]);
       },
     );

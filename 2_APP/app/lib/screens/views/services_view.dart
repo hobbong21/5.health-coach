@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/kit.dart';
 import 'activity_tab.dart';
+import 'care_cards.dart';
 import 'care_views.dart';
 import 'insights_view.dart';
 
@@ -29,49 +30,48 @@ class HealthcareView extends StatefulWidget {
 }
 
 class _HealthcareViewState extends State<HealthcareView> {
-  String get tab => HealthcareView.tab;
-  set tab(String value) => HealthcareView.tab = value;
+  // 건강 홈 · 닥터가 HealthcareView.tab을 정하고 열면 그 항목으로, 하단 메뉴로 열면 카드 목록(home)으로.
+  late String tab = HealthcareView.tab;
+
+  @override
+  void initState() {
+    super.initState();
+    HealthcareView.tab = 'home';
+  }
+
+  void open(String value) => setState(() => tab = value);
 
   @override
   Widget build(BuildContext context) {
+    if (tab == 'home') return CareHub(onOpen: open);
     return Column(children: [
       ContentWidth(
         maxWidth: 880,
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: PillTabs(
-              items: const [
-                ('health', '건강정보'),
-                ('insights', '건강 점수'),
-                ('vitals', '바이탈'),
-                ('journal', '건강 일지'),
-                ('activity', '활동'),
-                ('meds', '복약'),
-                ('visits', '진료·검사'),
-                ('appointments', '예약'),
-                ('family', '가족력'),
-                ('screening', '검진'),
-                ('genetics', '유전 상담'),
-              ],
-              selected: tab,
-              onSelect: (value) => setState(() => tab = value),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 4, 12, 0),
+          child: Row(children: [
+            TextButton.icon(
+              onPressed: () => open('home'),
+              icon: const Icon(Icons.arrow_back, size: 18),
+              label: const Text('헬스케어'),
             ),
-          ),
+            Text('›', style: TextStyle(color: context.gp.secondaryText)),
+            const SizedBox(width: 6),
+            Text(careTitle(tab), style: const TextStyle(fontWeight: FontWeight.w600)),
+          ]),
         ),
       ),
       Expanded(
         child: switch (tab) {
-          'insights' => InsightsTab(key: const ValueKey('insights'), onOpenTab: (value) => setState(() => tab = value)),
+          'insights' => InsightsTab(key: const ValueKey('insights'), onOpenTab: open),
           'vitals' => const VitalsTab(key: ValueKey('vitals')),
           'journal' => const JournalTab(key: ValueKey('journal')),
           'activity' => const ActivityTab(key: ValueKey('activity')),
           'meds' => const MedicationsTab(key: ValueKey('meds')),
           'visits' => const VisitsTab(key: ValueKey('visits')),
           'appointments' => const AppointmentsTab(key: ValueKey('appointments')),
-          'family' => FamilyHistoryTab(key: const ValueKey('family'), onCounsel: () => setState(() => tab = 'genetics')),
-          'screening' => ScreeningsTab(key: const ValueKey('screening'), onEditHealth: () => setState(() => tab = 'health')),
+          'family' => FamilyHistoryTab(key: const ValueKey('family'), onCounsel: () => open('genetics')),
+          'screening' => ScreeningsTab(key: const ValueKey('screening'), onEditHealth: () => open('health')),
           'genetics' => const _Genetics(key: ValueKey('genetics')),
           _ => const _HealthForm(key: ValueKey('health')),
         },
@@ -81,13 +81,70 @@ class _HealthcareViewState extends State<HealthcareView> {
 }
 
 class _HealthForm extends StatefulWidget {
-  const _HealthForm({super.key});
+  const _HealthForm({super.key, this.entry = false});
+
+  /// false: 결과 카드(누르면 입력 화면), true: 입력 양식.
+  final bool entry;
 
   @override
   State<_HealthForm> createState() => _HealthFormState();
 }
 
 class _HealthFormState extends State<_HealthForm> {
+  Future<void> edit() async {
+    await openEntryPage(context, '건강정보 입력', const _HealthForm(entry: true));
+    if (mounted) loader.currentState?.reload();
+  }
+
+  Widget _healthResult(BuildContext context, Map health) {
+    String v(String key, [String suffix = '']) => '${health[key] ?? ''}'.trim().isEmpty ? '' : '${health[key]}$suffix';
+    List<String> parts(List<(String, String)> keys) => [for (final (key, label) in keys) if (v(key).isNotEmpty) '$label ${v(key)}'];
+    final basic = [v('blood', '형'), v('sex'), v('height', 'cm'), v('weight', 'kg')].where((x) => x.isNotEmpty).join(' · ');
+    final medical = parts([('allergy', '알레르기'), ('meds', '복용약'), ('cond', '질환')]);
+    final emergency = [v('emgName'), v('emgRel'), v('emgPhone')].where((x) => x.isNotEmpty).join(' · ');
+    return WorkspaceList(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+        child: CardGrid(children: [
+          ResultCard(
+            title: '기본 정보',
+            icon: Icons.badge_outlined,
+            empty: basic.isEmpty && v('birth').isEmpty,
+            detail: basic.isEmpty && v('birth').isEmpty ? '혈액형 · 성별 · 키 · 몸무게 · 생년월일을 입력하세요' : (v('birth').isEmpty ? '생년월일 미입력' : '생년월일 ${v('birth')}'),
+            value: basic.isEmpty ? null : basic,
+            action: '수정하기',
+            onTap: edit,
+          ),
+          ResultCard(
+            title: '알레르기 · 약 · 질환',
+            icon: Icons.medical_information_outlined,
+            empty: medical.isEmpty,
+            detail: medical.isEmpty ? '응급 시 필요한 알레르기 · 복용약 · 기저질환을 적어 두세요' : medical.skip(1).join('\n'),
+            value: medical.isEmpty ? null : medical.first,
+            action: '수정하기',
+            onTap: edit,
+          ),
+          ResultCard(
+            title: '비상 연락처',
+            icon: Icons.contact_phone_outlined,
+            empty: emergency.isEmpty,
+            detail: emergency.isEmpty ? '응급 시 연락할 사람을 정해 두세요' : null,
+            value: emergency.isEmpty ? null : emergency,
+            status: emergency.isEmpty ? '없음' : null,
+            level: 'caution',
+            action: '수정하기',
+            onTap: edit,
+          ),
+        ]),
+      ),
+      if (health['updatedAt'] != null) Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+        child: Text('${dateTimeShort(health['updatedAt'])} 저장', style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
+      ),
+      const Footnote('응급 상황에 보여 줄 내 건강정보입니다. 건강 홈에서 공유를 켠 가족에게만 혈액형·성별·키·몸무게·알레르기·복용약·기저질환이 보입니다.'),
+    ]);
+  }
+
   final controllers = {for (final field in _healthFields) field.$1: TextEditingController()};
   final loader = GlobalKey<LoaderState>();
 
@@ -103,7 +160,11 @@ class _HealthFormState extends State<_HealthForm> {
     final body = {for (final entry in controllers.entries) entry.key: entry.value.text.trim()};
     if (await attempt(context, () => context.read<AppSession>().api.put('/health', body)) && mounted) {
       toast(context, '건강정보를 저장했습니다.');
-      loader.currentState?.reload();
+      if (widget.entry) {
+        Navigator.of(context).pop(true);
+      } else {
+        loader.currentState?.reload();
+      }
     }
   }
 
@@ -119,6 +180,7 @@ class _HealthFormState extends State<_HealthForm> {
         return health ?? {};
       },
       builder: (context, health, _) {
+        if (!widget.entry) return _healthResult(context, health ?? const {});
         // 휴대폰에 맞게 묶음별 카드로 나눈다. 짧은 값(혈액형·성별·키·몸무게·생년월일)은 두 칸씩.
         Widget field(String key) {
           final (_, label, max, hint) = _healthFields.firstWhere((field) => field.$1 == key);

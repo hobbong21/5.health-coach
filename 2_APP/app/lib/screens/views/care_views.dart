@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../widgets/charts.dart';
 import '../../widgets/common.dart';
 import '../../widgets/kit.dart';
+import 'care_cards.dart';
 import 'checkups_view.dart';
 
 // 헬스케어의 건강 관리 기록 탭(서버 /api/care/*): 바이탈 · 건강 일지 · 복약 · 진료·검사 · 예약 · 가족력 · 권장 검진.
@@ -230,7 +231,11 @@ class _VitalsTabState extends State<VitalsTab> {
                       width: width,
                       child: InkWell(
                         borderRadius: BorderRadius.circular(12),
-                        onTap: () => latest[key] == null ? add(context, key) : setState(() => type = key),
+                        // 결과 카드를 누르면 그 항목 기록 입력(아래 그래프도 그 항목으로).
+                        onTap: () {
+                          setState(() => type = key);
+                          add(context, key);
+                        },
                         child: Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
@@ -326,13 +331,82 @@ const _scales = [('condition', '컨디션', '나쁨', '좋음'), ('sleep', '수�
 const _intensities = {'low': '가볍게', 'moderate': '보통', 'high': '격하게'};
 
 class JournalTab extends StatefulWidget {
-  const JournalTab({super.key});
+  const JournalTab({super.key, this.entry = false});
+
+  /// false: 결과 카드(오늘 일지 · 30일 요약), true: 오늘 일지 입력 양식.
+  final bool entry;
 
   @override
   State<JournalTab> createState() => _JournalTabState();
 }
 
 class _JournalTabState extends State<JournalTab> {
+  Future<void> openEntry() async {
+    await openEntryPage(context, '오늘 일지', const JournalTab(entry: true));
+    if (mounted) loader.currentState?.reload();
+  }
+
+  Widget _journalResult(BuildContext context, String today, Map? todayJournal, Map summary, List<Map> journals) {
+    final scores = [
+      for (final (key, label, _, _) in _scales)
+        if (todayJournal?[key] != null) '$label ${todayJournal![key]}',
+    ];
+    final exercise = ((todayJournal?['exercise'] as List?) ?? const []).cast<Map>();
+    return WorkspaceList(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+        child: CardGrid(children: [
+          ResultCard(
+            title: '오늘($today) 일지',
+            icon: Icons.edit_note,
+            empty: todayJournal == null,
+            detail: todayJournal == null
+                ? '오늘 컨디션 · 수면 · 통증 · 피로와 운동을 적어 보세요'
+                : [
+                    if (exercise.isNotEmpty) '운동 ${exercise.map((item) => '${item['type']} ${item['minutes']}분').join(', ')}',
+                    if (((todayJournal['supplements'] as List?) ?? const []).isNotEmpty) '영양제 ${(todayJournal['supplements'] as List).join(', ')}',
+                    if ('${todayJournal['note'] ?? ''}'.isNotEmpty) '${todayJournal['note']}',
+                  ].join('\n'),
+            value: scores.isEmpty ? (todayJournal == null ? null : '점수 없음') : scores.join(' · '),
+            status: todayJournal == null ? '미작성' : '${dateTimeShort(todayJournal['updatedAt'])} 저장',
+            level: todayJournal == null ? 'caution' : 'normal',
+            action: '수정하기',
+            onTap: openEntry,
+          ),
+          ResultCard(
+            title: '최근 30일',
+            icon: Icons.insights_outlined,
+            empty: (summary['entries'] as num? ?? 0) == 0,
+            detail: (summary['entries'] as num? ?? 0) == 0 ? '일지를 쓰면 평균 컨디션 · 수면 · 운동 합계를 보여 드립니다' : '${summary['entries']}일 기록',
+            value: (summary['entries'] as num? ?? 0) == 0
+                ? null
+                : [
+                    if (summary['condition'] != null) '컨디션 ${summary['condition']}',
+                    if (summary['sleep'] != null) '수면 ${summary['sleep']}',
+                    if (summary['exerciseMinutes'] != null) '운동 ${summary['exerciseMinutes']}분',
+                  ].join(' · '),
+          ),
+        ]),
+      ),
+      if (journals.isNotEmpty)
+        Section(title: '지난 기록', trailing: CountChip('${journals.length}일'), children: [
+          for (final journal in journals.take(14))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(children: [
+                SizedBox(width: 52, child: Text('${journal['date']}'.substring(5).replaceFirst('-', '/'), style: const TextStyle(fontWeight: FontWeight.w600))),
+                Expanded(
+                  child: Text(
+                    [for (final (key, label, _, _) in _scales) if (journal[key] != null) '$label ${journal[key]}'].join(' · '),
+                    style: TextStyle(fontSize: 13, color: context.gp.secondaryText),
+                  ),
+                ),
+              ]),
+            ),
+        ]),
+    ]);
+  }
+
   final loader = GlobalKey<LoaderState>();
   final values = <String, int?>{};
   final exercise = <Map<String, dynamic>>[];
@@ -370,7 +444,11 @@ class _JournalTabState extends State<JournalTab> {
     };
     if (await attempt(context, () => context.read<AppSession>().api.put('/care/journals/$date', body)) && mounted) {
       toast(context, '오늘 일지를 저장했습니다.');
-      loader.currentState?.reload();
+      if (widget.entry) {
+        Navigator.of(context).pop(true);
+      } else {
+        loader.currentState?.reload();
+      }
     }
   }
 
@@ -416,6 +494,7 @@ class _JournalTabState extends State<JournalTab> {
           fill(todayJournal);
         }
         final summary = data['summary'] as Map;
+        if (!widget.entry) return _journalResult(context, today, todayJournal, summary, journals);
         return WorkspaceList(children: [
           Section(
             title: '오늘($today) 일지',
@@ -483,43 +562,6 @@ class _JournalTabState extends State<JournalTab> {
               Align(alignment: Alignment.centerRight, child: SaveButton('일지 저장', onPressed: () => save(today))),
             ],
           ),
-          Section(title: '최근 30일', trailing: CountChip('${summary['entries']}일 기록'), children: [
-            Row(children: [
-              for (final (key, label) in const [('condition', '평균 컨디션'), ('sleep', '평균 수면'), ('exerciseMinutes', '운동 합계')]) ...[
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(color: context.gp.secondaryBg, borderRadius: BorderRadius.circular(12)),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(label, style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
-                      Text(summary[key] == null ? '—' : key == 'exerciseMinutes' ? '${summary[key]}분' : '${summary[key]} / 5',
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                    ]),
-                  ),
-                ),
-                if (key != 'exerciseMinutes') const SizedBox(width: 8),
-              ],
-            ]),
-            const SizedBox(height: 10),
-            for (final journal in journals.take(14))
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  SizedBox(width: 86, child: Text('${journal['date']}', style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText))),
-                  Expanded(
-                    child: Text(
-                      [
-                        for (final (key, label, _, _) in _scales)
-                          if (journal[key] != null) '$label ${journal[key]}',
-                        if ((journal['exercise'] as List).isNotEmpty) '운동 ${(journal['exercise'] as List).map((item) => '${(item as Map)['type']} ${item['minutes']}분').join(', ')}',
-                        if ('${journal['note'] ?? ''}'.isNotEmpty) '${journal['note']}',
-                      ].join(' · '),
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                  ),
-                ]),
-              ),
-          ]),
         ]);
       },
     );
