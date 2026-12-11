@@ -107,7 +107,7 @@ flutter test
 - 월 5,500원 정액(30일, 자동 재결제 없음). 화면: ☰ › 안심 케어(`guardian_view.dart`), 건강 홈 카드.
 - 서버 `backend/src/pass/guardian.mjs`: 구독 · 대상자 동의 연결 · 위치(최근 1곳) · 위험 신호 알림(바이탈 · 워치 · SOS · 신호 없음 · 배터리).
 - 대상자 위치 보고 `core/location_report.dart`(geolocator): 앱을 켜 둔 동안 5분마다. 백그라운드 위치 · 푸시는 아직 없음.
-- 기준표와 QA는 `1_기획서/01_서비스_기획서.md` 12장.
+- 기준표와 QA는 `1_기획서/01_서비스_기획서.md` 8.1장.
 
 ## 이름 · 메뉴 개편 (2026-12-11)
 
@@ -121,3 +121,9 @@ flutter test
 - `core/screen_time.dart` + `MainActivity.kt`(채널 `hc/screen_time`): 안드로이드 사용 기록(`PACKAGE_USAGE_STATS`, 설정에서 허용).
 - `views/med_photo.dart`: 복약 사진 저장 → 고른 복용 시각 체크(`/care/med-photos`).
 - 홈 `_TodayNotice`: 오늘의 공지 칸.
+
+## 유전체 결과 · 회원 탈퇴 · 내 데이터 내려받기 (2026-12-11)
+
+- `views/genome_view.dart`: 헬스케어 › 유전체 결과(보고서 · 원본 파일 · 가족 공유, 서버 `/care/genome…`). 앱은 해석하지 않는다.
+- `views/settings_view.dart`: 보안 › 회원 탈퇴(`/account/delete`, 확인 문구 '탈퇴합니다'), 데이터 › 내 데이터 내려받기(`/account/export` → JSON 저장).
+- 기획서는 `1_기획서/01_서비스_기획서.md`(메뉴 순서 통합본), DB는 `05_DB_설계서.md`.

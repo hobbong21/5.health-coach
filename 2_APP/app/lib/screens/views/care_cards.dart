@@ -20,6 +20,7 @@ const careItems = <(String, String, IconData)>[
   ('family', '가족력', Icons.family_restroom),
   ('screening', '검진', Icons.fact_check_outlined),
   ('genetics', '유전 상담', Icons.biotech_outlined),
+  ('genome', '유전체 결과', Icons.science_outlined),
 ];
 
 /// 카드의 행동 문구(동사). (기록이 있을 때, 비어 있을 때)
@@ -35,6 +36,7 @@ const careActions = <String, (String, String)>{
   'family': ('가족력 보기', '병력 추가하기'),
   'screening': ('검진 보기', '결과지 올리기'),
   'genetics': ('상담하기', '상담 시작하기'),
+  'genome': ('결과 보기', '결과 보관하기'),
 };
 
 String careTitle(String key) => careItems.firstWhere((item) => item.$1 == key, orElse: () => (key, key, Icons.circle)).$2;
@@ -196,7 +198,7 @@ class CareHub extends StatelessWidget {
                     detail: byKey[key]?['detail'] as String?,
                     status: (byKey[key]?['status'] as Map?)?['label'] as String?,
                     level: (byKey[key]?['status'] as Map?)?['level'] as String?,
-                    action: byKey[key]?['empty'] == true ? careActions[key]!.$2 : careActions[key]!.$1,
+                    action: byKey[key]?['empty'] == true ? (careActions[key]?.$2 ?? '입력하기') : (careActions[key]?.$1 ?? '보기'),
                     onTap: () => onOpen(key),
                   ),
               ]),

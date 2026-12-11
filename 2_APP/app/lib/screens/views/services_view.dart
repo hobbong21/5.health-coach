@@ -8,6 +8,7 @@ import '../../widgets/common.dart';
 import '../../widgets/kit.dart';
 import 'activity_tab.dart';
 import 'care_cards.dart';
+import 'genome_view.dart';
 import 'care_views.dart';
 import 'insights_view.dart';
 
@@ -22,8 +23,8 @@ const _paymentStatus = {'pending': '결제 대기', 'paid': '결제 완료', 'fa
 class HealthcareView extends StatefulWidget {
   const HealthcareView({super.key});
 
-  /// 열 탭: health · vitals · journal · meds · visits · appointments · family · screening · genetics. 건강 홈·닥터에서 정해 연다.
-  static String tab = 'health';
+  /// 열 탭: home(카드 목록, 기본) · health · vitals · … · genetics · genome. 건강 홈·닥터에서 정해 연다.
+  static String tab = 'home';
 
   @override
   State<HealthcareView> createState() => _HealthcareViewState();
@@ -74,6 +75,7 @@ class _HealthcareViewState extends State<HealthcareView> {
           'family' => FamilyHistoryTab(key: const ValueKey('family'), onCounsel: () => open('genetics')),
           'screening' => ScreeningsTab(key: const ValueKey('screening'), onEditHealth: () => open('health')),
           'genetics' => const _Genetics(key: ValueKey('genetics')),
+          'genome' => const GenomeTab(key: ValueKey('genome')),
           _ => const _HealthForm(key: ValueKey('health')),
         },
       ),

@@ -2,6 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import Database from "better-sqlite3";
+import { runMigrations } from "./migrations.mjs";
 
 // Default: backend/data/gpass.sqlite, independent of the working directory.
 export const databasePath = resolve(process.env.GPASS_DB_PATH ?? fileURLToPath(new URL("../../data/gpass.sqlite", import.meta.url)));
@@ -11,6 +12,8 @@ export const database = new Database(databasePath);
 database.pragma("journal_mode = WAL");
 database.pragma("foreign_keys = ON");
 database.pragma("busy_timeout = 5000");
+// 이미 쓰던 DB인지(마이그레이션 전 사본을 만들지 정할 때 쓴다)
+const existingDatabase = Boolean(database.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'users'").get());
 
 database.exec(`
   CREATE TABLE IF NOT EXISTS users (
@@ -756,6 +759,10 @@ const certificateColumns = new Set(database.prepare("PRAGMA table_info(certifica
 if (!certificateColumns.has("chat_conversation_id")) database.exec("ALTER TABLE certificates ADD COLUMN chat_conversation_id TEXT");
 // 식사 설문을 한국형 영양지수(NQ-2021, 18문항)로 바꿈(2026-12-11). 예전 mepa 열은 쓰지 않는다.
 if (!new Set(database.prepare("PRAGMA table_info(insight_profile)").all().map(({ name }) => name)).has("nq")) database.exec("ALTER TABLE insight_profile ADD COLUMN nq TEXT");
+
+// 번호 붙은 마이그레이션(이후 표 변경은 모두 migrations.mjs에 더한다)
+export const migrationResult = runMigrations(database, { databasePath, existing: existingDatabase });
+if (migrationResult.backup) process.stdout.write(`[DB] 마이그레이션 전 사본: ${migrationResult.backup}\n`);
 
 const deleteExpiredSessions = database.prepare("DELETE FROM sessions WHERE expires_at <= ?");
 deleteExpiredSessions.run(new Date().toISOString());

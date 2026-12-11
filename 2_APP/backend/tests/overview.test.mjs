@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { register, request, uniqueSuffix, useTestServer } from "./harness.mjs";
 
 useTestServer();
-const KEYS = ["health", "insights", "vitals", "journal", "activity", "meds", "visits", "appointments", "family", "screening", "genetics"];
+const KEYS = ["health", "insights", "vitals", "journal", "activity", "meds", "visits", "appointments", "family", "screening", "genetics", "genome"];
 
 test("overview: one card per healthcare item, empty until recorded, values from saved records", async () => {
   const me = await register("요약", `ov-${uniqueSuffix()}@example.test`);

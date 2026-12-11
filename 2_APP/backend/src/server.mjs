@@ -2,6 +2,8 @@ import { createRecordsRouter } from "./pass/records.mjs";
 import { createInsightsRouter } from "./pass/insights.mjs";
 import { createLegalRouter } from "./pass/legal.mjs";
 import { createOverviewRouter } from "./pass/overview.mjs";
+import { createAccountRouter, startMaintenance } from "./pass/account.mjs";
+import { createGenomeRouter } from "./pass/genome.mjs";
 import { access, realpath } from "node:fs/promises";
 import { createServer } from "node:http";
 import { join } from "node:path";
@@ -101,6 +103,11 @@ const stopBriefings = startBriefingScheduler(io);
 setGuardianIo(io);
 app.use("/api", createGuardianRouter());
 const stopInactivity = startInactivityChecker();
+// 유전체 결과 저장 · 가족 공유, 회원 탈퇴 · 내 데이터 내려받기 · DB 상태(운영)
+app.use("/api", createGenomeRouter());
+app.use("/api", createAccountRouter({ io }));
+// 하루 한 번 DB 백업, 보관 기간이 지난 백업 · 법정 보존 기록 정리(1시간마다 점검)
+const stopMaintenance = startMaintenance();
 app.use("/api", createPassSocialRouter({ io }));
 app.use("/api", createPassChatRouter({ io }));
 app.use("/api", createPassExtrasRouter({ io }));
@@ -171,6 +178,7 @@ function shutdown() {
   shuttingDown = true;
   stopBriefings();
   stopInactivity();
+  stopMaintenance();
   io.close();
   httpServer.close(async () => {
     await graph.close().catch(() => {});

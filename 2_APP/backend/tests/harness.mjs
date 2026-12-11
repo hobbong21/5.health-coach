@@ -45,6 +45,7 @@ export function useTestServer(options = {}) {
         GPASS_DB_PATH: join(temporaryDirectory, "test.sqlite"),
         GPASS_FILES_DIR: join(temporaryDirectory, "files"),
         GPASS_BCRYPT_ROUNDS: "4",
+        GPASS_BACKUP_DAILY: "off",
         HOST: "127.0.0.1",
         NODE_ENV: "test",
         PORT: String(port),

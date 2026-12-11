@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 860" width="1200" height="860" font-family="Noto Sans KR, Apple SD Gothic Neo, sans-serif">
+<rect width="1200" height="860" fill="#ffffff"/>
+<line x1="600" y1="430" x2="600.0" y2="96.5" stroke="#2F6FDE" stroke-width="2" stroke-opacity=".45"/>
+<line x1="600" y1="430" x2="1055.0" y2="82.5" stroke="#7A5AF8" stroke-width="2" stroke-opacity=".45"/>
+<line x1="600" y1="430" x2="1055.0" y2="238.0" stroke="#0E9384" stroke-width="2" stroke-opacity=".45"/>
+<line x1="600" y1="430" x2="1055.0" y2="452.0" stroke="#667085" stroke-width="2" stroke-opacity=".45"/>
+<line x1="600" y1="430" x2="765.0" y2="722.0" stroke="#D92D20" stroke-width="2" stroke-opacity=".45"/>
+<line x1="600" y1="430" x2="455.0" y2="742.5" stroke="#F79009" stroke-width="2" stroke-opacity=".45"/>
+<line x1="600" y1="430" x2="145.0" y2="662.5" stroke="#DC6803" stroke-width="2" stroke-opacity=".45"/>
+<line x1="600" y1="430" x2="145.0" y2="471.0" stroke="#1570EF" stroke-width="2" stroke-opacity=".45"/>
+<line x1="600" y1="430" x2="145.0" y2="301.0" stroke="#C11574" stroke-width="2" stroke-opacity=".45"/>
+<line x1="600" y1="430" x2="145.0" y2="99.5" stroke="#039855" stroke-width="2" stroke-opacity=".45"/>
+<rect x="520" y="396" width="160" height="68" rx="14" fill="#101828"/>
+<text x="600" y="426" text-anchor="middle" fill="#fff" font-size="20" font-weight="700">users</text>
+<text x="600" y="450" text-anchor="middle" fill="#D0D5DD" font-size="12">모든 개인 기록의 주인</text>
+<rect x="475" y="20" width="250" height="153" rx="10" fill="#fff" stroke="#2F6FDE" stroke-width="2"/>
+<rect x="475" y="20" width="250" height="26" rx="10" fill="#2F6FDE"/>
+<rect x="475" y="36" width="250" height="10" fill="#2F6FDE"/>
+<text x="487" y="38" fill="#fff" font-size="13" font-weight="700">계정 · 인증 · 동의</text>
+<text x="487" y="64" fill="#344054" font-size="12.5" font-family="Menlo, monospace">sessions</text>
+<text x="487" y="81" fill="#344054" font-size="12.5" font-family="Menlo, monospace">refresh_tokens</text>
+<text x="487" y="98" fill="#344054" font-size="12.5" font-family="Menlo, monospace">auth_codes</text>
+<text x="487" y="115" fill="#344054" font-size="12.5" font-family="Menlo, monospace">device_pins</text>
+<text x="487" y="132" fill="#344054" font-size="12.5" font-family="Menlo, monospace">user_consents</text>
+<text x="487" y="149" fill="#344054" font-size="12.5" font-family="Menlo, monospace">account_deletions</text>
+<text x="487" y="166" fill="#344054" font-size="12.5" font-family="Menlo, monospace">retained_records</text>
+<rect x="930" y="40" width="250" height="85" rx="10" fill="#fff" stroke="#7A5AF8" stroke-width="2"/>
+<rect x="930" y="40" width="250" height="26" rx="10" fill="#7A5AF8"/>
+<rect x="930" y="56" width="250" height="10" fill="#7A5AF8"/>
+<text x="942" y="58" fill="#fff" font-size="13" font-weight="700">메신저</text>
+<text x="942" y="84" fill="#344054" font-size="12.5" font-family="Menlo, monospace">conversations</text>
+<text x="942" y="101" fill="#344054" font-size="12.5" font-family="Menlo, monospace">conversation_members</text>
+<text x="942" y="118" fill="#344054" font-size="12.5" font-family="Menlo, monospace">messages</text>
+<rect x="930" y="170" width="250" height="136" rx="10" fill="#fff" stroke="#0E9384" stroke-width="2"/>
+<rect x="930" y="170" width="250" height="26" rx="10" fill="#0E9384"/>
+<rect x="930" y="186" width="250" height="10" fill="#0E9384"/>
+<text x="942" y="188" fill="#fff" font-size="13" font-weight="700">관계 · 그룹</text>
+<text x="942" y="214" fill="#344054" font-size="12.5" font-family="Menlo, monospace">relations</text>
+<text x="942" y="231" fill="#344054" font-size="12.5" font-family="Menlo, monospace">relation_types</text>
+<text x="942" y="248" fill="#344054" font-size="12.5" font-family="Menlo, monospace">groups</text>
+<text x="942" y="265" fill="#344054" font-size="12.5" font-family="Menlo, monospace">group_members</text>
+<text x="942" y="282" fill="#344054" font-size="12.5" font-family="Menlo, monospace">contact_links</text>
+<text x="942" y="299" fill="#344054" font-size="12.5" font-family="Menlo, monospace">user_graphs</text>
+<rect x="930" y="350" width="250" height="204" rx="10" fill="#fff" stroke="#667085" stroke-width="2"/>
+<rect x="930" y="350" width="250" height="26" rx="10" fill="#667085"/>
+<rect x="930" y="366" width="250" height="10" fill="#667085"/>
+<text x="942" y="368" fill="#fff" font-size="13" font-weight="700">소식 · 신분 · 결제 · 기타</text>
+<text x="942" y="394" fill="#344054" font-size="12.5" font-family="Menlo, monospace">posts</text>
+<text x="942" y="411" fill="#344054" font-size="12.5" font-family="Menlo, monospace">post_likes</text>
+<text x="942" y="428" fill="#344054" font-size="12.5" font-family="Menlo, monospace">post_comments</text>
+<text x="942" y="445" fill="#344054" font-size="12.5" font-family="Menlo, monospace">point_ledger</text>
+<text x="942" y="462" fill="#344054" font-size="12.5" font-family="Menlo, monospace">point_spent</text>
+<text x="942" y="479" fill="#344054" font-size="12.5" font-family="Menlo, monospace">self_ids</text>
+<text x="942" y="496" fill="#344054" font-size="12.5" font-family="Menlo, monospace">certificates</text>
+<text x="942" y="513" fill="#344054" font-size="12.5" font-family="Menlo, monospace">support_tickets</text>
+<text x="942" y="530" fill="#344054" font-size="12.5" font-family="Menlo, monospace">notices</text>
+<text x="942" y="547" fill="#344054" font-size="12.5" font-family="Menlo, monospace">payments</text>
+<rect x="640" y="620" width="250" height="204" rx="10" fill="#fff" stroke="#D92D20" stroke-width="2"/>
+<rect x="640" y="620" width="250" height="26" rx="10" fill="#D92D20"/>
+<rect x="640" y="636" width="250" height="10" fill="#D92D20"/>
+<text x="652" y="638" fill="#fff" font-size="13" font-weight="700">건강 기록 [민감]</text>
+<text x="652" y="664" fill="#344054" font-size="12.5" font-family="Menlo, monospace">health_info</text>
+<text x="652" y="681" fill="#344054" font-size="12.5" font-family="Menlo, monospace">health_shares</text>
+<text x="652" y="698" fill="#344054" font-size="12.5" font-family="Menlo, monospace">vitals</text>
+<text x="652" y="715" fill="#344054" font-size="12.5" font-family="Menlo, monospace">journals</text>
+<text x="652" y="732" fill="#344054" font-size="12.5" font-family="Menlo, monospace">medications</text>
+<text x="652" y="749" fill="#344054" font-size="12.5" font-family="Menlo, monospace">medication_logs</text>
+<text x="652" y="766" fill="#344054" font-size="12.5" font-family="Menlo, monospace">med_photos</text>
+<text x="652" y="783" fill="#344054" font-size="12.5" font-family="Menlo, monospace">visits</text>
+<text x="652" y="800" fill="#344054" font-size="12.5" font-family="Menlo, monospace">appointments</text>
+<text x="652" y="817" fill="#344054" font-size="12.5" font-family="Menlo, monospace">family_history</text>
+<rect x="330" y="700" width="250" height="85" rx="10" fill="#fff" stroke="#F79009" stroke-width="2"/>
+<rect x="330" y="700" width="250" height="26" rx="10" fill="#F79009"/>
+<rect x="330" y="716" width="250" height="10" fill="#F79009"/>
+<text x="342" y="718" fill="#fff" font-size="13" font-weight="700">활동 · 기기 [민감]</text>
+<text x="342" y="744" fill="#344054" font-size="12.5" font-family="Menlo, monospace">activity_logs</text>
+<text x="342" y="761" fill="#344054" font-size="12.5" font-family="Menlo, monospace">screen_time</text>
+<text x="342" y="778" fill="#344054" font-size="12.5" font-family="Menlo, monospace">wearable_samples</text>
+<rect x="20" y="620" width="250" height="85" rx="10" fill="#fff" stroke="#DC6803" stroke-width="2"/>
+<rect x="20" y="620" width="250" height="26" rx="10" fill="#DC6803"/>
+<rect x="20" y="636" width="250" height="10" fill="#DC6803"/>
+<text x="32" y="638" fill="#fff" font-size="13" font-weight="700">건강검진 [민감]</text>
+<text x="32" y="664" fill="#344054" font-size="12.5" font-family="Menlo, monospace">checkups</text>
+<text x="32" y="681" fill="#344054" font-size="12.5" font-family="Menlo, monospace">checkup_items</text>
+<text x="32" y="698" fill="#344054" font-size="12.5" font-family="Menlo, monospace">checkup_files</text>
+<rect x="20" y="420" width="250" height="102" rx="10" fill="#fff" stroke="#1570EF" stroke-width="2"/>
+<rect x="20" y="420" width="250" height="26" rx="10" fill="#1570EF"/>
+<rect x="20" y="436" width="250" height="10" fill="#1570EF"/>
+<text x="32" y="438" fill="#fff" font-size="13" font-weight="700">AI 컨설턴트 · 인사이트</text>
+<text x="32" y="464" fill="#344054" font-size="12.5" font-family="Menlo, monospace">consultant_messages</text>
+<text x="32" y="481" fill="#344054" font-size="12.5" font-family="Menlo, monospace">consultant_settings</text>
+<text x="32" y="498" fill="#344054" font-size="12.5" font-family="Menlo, monospace">consultant_chats</text>
+<text x="32" y="515" fill="#344054" font-size="12.5" font-family="Menlo, monospace">insight_profile</text>
+<rect x="20" y="250" width="250" height="102" rx="10" fill="#fff" stroke="#C11574" stroke-width="2"/>
+<rect x="20" y="250" width="250" height="26" rx="10" fill="#C11574"/>
+<rect x="20" y="266" width="250" height="10" fill="#C11574"/>
+<text x="32" y="268" fill="#fff" font-size="13" font-weight="700">유전체 [민감]</text>
+<text x="32" y="294" fill="#344054" font-size="12.5" font-family="Menlo, monospace">genome_reports</text>
+<text x="32" y="311" fill="#344054" font-size="12.5" font-family="Menlo, monospace">genome_variants</text>
+<text x="32" y="328" fill="#344054" font-size="12.5" font-family="Menlo, monospace">genome_files</text>
+<text x="32" y="345" fill="#344054" font-size="12.5" font-family="Menlo, monospace">genome_shares</text>
+<rect x="20" y="40" width="250" height="119" rx="10" fill="#fff" stroke="#039855" stroke-width="2"/>
+<rect x="20" y="40" width="250" height="26" rx="10" fill="#039855"/>
+<rect x="20" y="56" width="250" height="10" fill="#039855"/>
+<text x="32" y="58" fill="#fff" font-size="13" font-weight="700">안심 케어(월 정액)</text>
+<text x="32" y="84" fill="#344054" font-size="12.5" font-family="Menlo, monospace">subscriptions</text>
+<text x="32" y="101" fill="#344054" font-size="12.5" font-family="Menlo, monospace">monitor_links</text>
+<text x="32" y="118" fill="#344054" font-size="12.5" font-family="Menlo, monospace">member_locations</text>
+<text x="32" y="135" fill="#344054" font-size="12.5" font-family="Menlo, monospace">member_signals</text>
+<text x="32" y="152" fill="#344054" font-size="12.5" font-family="Menlo, monospace">monitor_alerts</text>
+<text x="1188" y="848" text-anchor="end" fill="#667085" font-size="12">선은 user_id 등으로 users를 가리키는 영역. 운영 표(schema_migrations · maintenance_log)는 생략</text>
+</svg>

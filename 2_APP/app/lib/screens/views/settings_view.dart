@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -347,6 +350,16 @@ class _Storage extends StatelessWidget {
           ]),
         ),
       ),
+      const SizedBox(height: 10),
+      Card(
+        child: ListTile(
+          leading: const Icon(Icons.download_outlined),
+          title: const Text('내 데이터 내려받기', style: TextStyle(fontWeight: FontWeight.w600)),
+          subtitle: const Text('건강정보 · 기록 · 대화 등 내 기록 전체를 JSON 파일로 받습니다(비밀번호 같은 비밀 값은 빠집니다).'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => _exportMyData(context),
+        ),
+      ),
       const _Note('계정 이메일 검증과 비밀번호 재설정 메일은 메일 공급자를 설정한 뒤 활성화해야 합니다.'),
       const SizedBox(height: 14),
       OutlinedButton(
@@ -515,17 +528,23 @@ class _SecurityState extends State<_Security> {
               ),
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: ArmedButton(
-                  outlined: true,
-                  seconds: 5,
-                  label: '계정 삭제',
-                  armedLabel: '한 번 더 누르면 계정을 삭제합니다',
-                  onConfirmed: () async {
-                    if (await attempt(context, () => session.api.delete('/users/me')) && context.mounted) {
-                      toast(context, '계정을 삭제했습니다.');
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: context.gp.danger,
+                    side: BorderSide(color: context.gp.danger),
+                    minimumSize: const Size.fromHeight(46),
+                  ),
+                  onPressed: () async {
+                    final done = await showDialog<bool>(
+                      context: context,
+                      builder: (_) => _DeleteAccountDialog(needsPassword: (me['provider'] ?? 'local') == 'local'),
+                    );
+                    if (done == true && context.mounted) {
+                      toast(context, '탈퇴가 끝났습니다. 그동안 이용해 주셔서 감사합니다.');
                       await session.logout();
                     }
                   },
+                  child: const Text('회원 탈퇴'),
                 ),
               ),
             ]);
@@ -554,4 +573,106 @@ class _SecurityState extends State<_Security> {
           ),
         ),
       );
+}
+
+
+/// 내 데이터 내려받기(GET /account/export → JSON 파일 저장)
+Future<void> _exportMyData(BuildContext context) async {
+  final api = context.read<AppSession>().api;
+  Map? data;
+  if (!await attempt(context, () async => data = await api.get('/account/export') as Map)) return;
+  final bytes = Uint8List.fromList(utf8.encode(const JsonEncoder.withIndent('  ').convert(data)));
+  final day = DateTime.now().toIso8601String().substring(0, 10);
+  try {
+    final saved = await FilePicker.saveFile(fileName: 'healthcare-connect-my-data-$day.json', bytes: bytes, mimeType: 'application/json');
+    if (saved != null && context.mounted) toast(context, '내 데이터를 저장했습니다.');
+  } catch (error) {
+    if (context.mounted) toast(context, '파일을 저장하지 못했습니다: $error');
+  }
+}
+
+/// 회원 탈퇴: 지워지는 것 · 남는 것을 알리고, 확인 문구(+ 일반 가입은 비밀번호)를 받는다.
+class _DeleteAccountDialog extends StatefulWidget {
+  const _DeleteAccountDialog({required this.needsPassword});
+  final bool needsPassword;
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  static const phrase = '탈퇴합니다';
+  final confirmText = TextEditingController();
+  final password = TextEditingController();
+  bool busy = false;
+
+  @override
+  void dispose() {
+    confirmText.dispose();
+    password.dispose();
+    super.dispose();
+  }
+
+  bool get ready => confirmText.text.trim() == phrase && (!widget.needsPassword || password.text.isNotEmpty);
+
+  Future<void> submit() async {
+    setState(() => busy = true);
+    final api = context.read<AppSession>().api;
+    final ok = await attempt(context, () => api.post('/account/delete', {
+          'confirm': confirmText.text.trim(),
+          if (widget.needsPassword) 'password': password.text,
+        }));
+    if (!mounted) return;
+    setState(() => busy = false);
+    if (ok) Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = TextStyle(fontSize: 13, color: context.gp.secondaryText, height: 1.45);
+    return AlertDialog(
+      title: const Text('회원 탈퇴'),
+      content: SizedBox(
+        width: 420,
+        child: SingleChildScrollView(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            const Text('탈퇴하면 바로 지워집니다', style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text('건강정보 · 바이탈 · 일지 · 복약 · 검진 · 유전체 기록과 올린 파일, 관계 · 가족 공유 · 안심 케어 연결, '
+                '닥터 대화, 동의 기록. 다른 사람과 나눈 대화의 내 메시지는 내용이 지워지고 \'탈퇴한 사용자\'로 남습니다.', style: muted),
+            const SizedBox(height: 10),
+            const Text('법령에 따라 남는 것', style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            Text('결제 기록(주문명 · 금액 · 결제 번호)은 전자상거래법에 따라 결제일부터 5년 보관 뒤 자동 삭제합니다. '
+                '서버 백업본에는 최대 14일 동안 남았다가 지워집니다.', style: muted),
+            const SizedBox(height: 10),
+            Text('필요하면 먼저 설정 › 데이터 › \'내 데이터 내려받기\'로 기록을 받아 두세요. 탈퇴는 되돌릴 수 없습니다.', style: muted),
+            const SizedBox(height: 14),
+            TextField(
+              controller: confirmText,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(labelText: '확인 문구', hintText: phrase, helperText: '\'$phrase\'라고 입력하세요'),
+            ),
+            if (widget.needsPassword) ...[
+              const SizedBox(height: 10),
+              TextField(
+                controller: password,
+                obscureText: true,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(labelText: '비밀번호'),
+              ),
+            ],
+          ]),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: busy ? null : () => Navigator.pop(context, false), child: const Text('취소')),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: context.gp.danger),
+          onPressed: ready && !busy ? submit : null,
+          child: Text(busy ? '처리 중…' : '탈퇴하기'),
+        ),
+      ],
+    );
+  }
 }

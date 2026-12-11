@@ -18,7 +18,10 @@ Express 5(REST), Socket.IO(실시간·통화 신호), better-sqlite3(SQLite, WAL
 | 위치 | 역할 |
 | --- | --- |
 | `src/server.mjs` | 진입점. 보안 헤더(helmet, CSP, Permissions-Policy), 본문 크기 제한, 라우터·소켓 연결, 정적 서빙, 옛 주소 이동, 상태 확인, 종료 처리 |
-| `src/db/database.mjs` | SQLite 연결과 스키마. 기존 DB에 표·열을 **덧붙이는** 방식의 이전(데이터 보존) — [docs/dev/DATABASE.md](../docs/dev/DATABASE.md) |
+| `src/db/database.mjs` | SQLite 연결과 기준 스키마(마이그레이션 1번) |
+| `src/db/migrations.mjs` | 번호 붙은 마이그레이션(`schema_migrations`), 적용 전 자동 사본(`VACUUM INTO`) |
+| `src/pass/account.mjs` | 내 데이터 내려받기 · 회원 탈퇴(법정 보존 기록 분리) · 일일 백업 · 보존 기한 정리 · `/admin/db/*` |
+| `src/pass/genome.mjs` | 유전체 결과 저장(보고서 · 항목 · 원본 파일 · 가족 공유, 해석 없음) |
 | `src/auth/core.mjs` | 신원 계층: 쿠키 세션 + Bearer JWT 해석, 토큰 발급, `auth` 미들웨어, Origin 검사, 요청 제한, 오류 형식, 전화번호 정규화 |
 | `src/auth/routes.mjs` | `/api/auth/*`(운영본과 같은 계약): 인증번호, 가입, 비밀번호·인증번호·간편번호 로그인, 카카오·구글, 휴대폰 연결, 토큰 회전, 세션, 비밀번호 재설정 |
 | `src/delivery/index.mjs` | 인증번호 발송: 메일(SMTP)·문자(CoolSMS). 설정이 없으면 보내지 않고 `false` |
@@ -34,7 +37,7 @@ Express 5(REST), Socket.IO(실시간·통화 신호), better-sqlite3(SQLite, WAL
 | `scripts/seed-demo.mjs` | 테스트용 더미 데이터(아래) |
 | `scripts/migrate-connect-pass.mjs` | 운영 Prisma SQLite → Gpass DB 이전(원본 읽기 전용, 한 트랜잭션, 한 번만) |
 | `tests/harness.mjs` | 테스트용 서버 기동(빈 포트, 임시 SQLite), 가입·소켓 도우미 |
-| `tests/*.test.mjs` | `messenger`(메신저·통화·출처), `pass-api`(Connect-pass 계약·보안 수정), `graph`(그래프·대기 관계), `live-api`(운영본 전용 API), `migrate`(데이터 이전), `device-features`(신분증 해석·연락처 정리·관계 성운 모델), `seed-demo`(더미 데이터) |
+| `tests/*.test.mjs` | `account-genome`(유전체 · 탈퇴 · 내보내기), `db-maintenance`(마이그레이션 · 보존 · 백업), `messenger`(메신저·통화·출처), `pass-api`(Connect-pass 계약·보안 수정), `graph`(그래프·대기 관계), `live-api`(운영본 전용 API), `migrate`(데이터 이전), `device-features`(신분증 해석·연락처 정리·관계 성운 모델), `seed-demo`(더미 데이터) |
 
 ## 인증 모델
 
@@ -54,8 +57,8 @@ Express 5(REST), Socket.IO(실시간·통화 신호), better-sqlite3(SQLite, WAL
 
 ## 데이터 모델
 
-표 25개의 설명은 [docs/dev/DATABASE.md](../docs/dev/DATABASE.md)에 있습니다.
-스키마 변경은 `database.mjs`에 `CREATE TABLE IF NOT EXISTS` 또는 "열이 없으면 `ALTER TABLE ADD COLUMN`" 방식으로만 추가합니다.
+표 58개 명세 · 관계도 · 탈퇴 · 백업 · 보존 정책은 `1_기획서/05_DB_설계서.md`에 있습니다.
+**스키마 변경은 `src/db/migrations.mjs`의 `MIGRATIONS` 끝에 새 번호로만 더합니다. 이미 나간 번호와 `database.mjs`의 기준 스키마는 고치지 않습니다.** 이미 쓰던 DB에 새 번호를 적용하기 전에 `data/backups/`에 사본을 만듭니다(`GPASS_BACKUP=off`로 끔).
 
 ## Connect-pass와 다른 점 (의도한 수정)
 

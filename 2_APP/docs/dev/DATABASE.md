@@ -1,5 +1,7 @@
 # 데이터베이스 설명서
 
+> 2026-12-11부터 최신 설계서는 `1_기획서/05_DB_설계서.md`(표 58개, 실제 스키마에서 자동 생성)입니다. 스키마 변경은 `backend/src/db/migrations.mjs`에 새 번호로만 더합니다. 아래는 초기(표 25개) 설명으로 남겨 둡니다.
+
 원본 데이터는 SQLite 파일 하나입니다(기본 `backend/data/gpass.sqlite`, `GPASS_DB_PATH`로 변경, WAL 모드).
 스키마는 `backend/src/db/database.mjs`에 있고, 서버가 시작할 때 **없는 표·열만 덧붙입니다**(`CREATE TABLE IF NOT EXISTS`,
 "열이 없으면 `ALTER TABLE … ADD COLUMN`"). 기존 데이터를 지우거나 바꾸는 이전은 하지 않습니다.

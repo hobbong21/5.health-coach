@@ -2,6 +2,7 @@
 // /api/graphs, /api/graph, /api/posts. Paths, bodies and response shapes follow
 // Connect-pass; deviations are privacy fixes noted inline.
 import { randomUUID } from "node:crypto";
+import { deleteAccountRequest } from "./account.mjs";
 import { Router } from "express";
 import { database } from "../db/database.mjs";
 import { auth, fail, hashPhone, invalid, normalizePhone, nowIso, peerUser, publicUser } from "../auth/core.mjs";
@@ -106,19 +107,8 @@ export function createPassSocialRouter({ io }) {
     if (name !== undefined) graph.syncUser(user.id);
     response.json({ ...publicUser(user), status: user.status });
   });
-  router.delete("/users/me", auth, async (request, response, next) => {
-    try {
-      const now = nowIso();
-      database.transaction(() => {
-        database.prepare("UPDATE users SET status = 'deleted' WHERE id = ?").run(request.user.id);
-        database.prepare("UPDATE refresh_tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL").run(now, request.user.id);
-        database.prepare("DELETE FROM sessions WHERE user_id = ?").run(request.user.id);
-      })();
-      await graph.syncUser(request.user.id);
-      (await io.in(`user:${request.user.id}`).fetchSockets()).forEach((socket) => socket.disconnect(true));
-      response.json({ ok: true });
-    } catch (error) { next(error); }
-  });
+  // 탈퇴(예전 경로): 새 탈퇴 처리와 같다. 확인 문구 · 비밀번호가 필요하고, 기록을 실제로 지운다.
+  router.delete("/users/me", auth, (request, response, next) => deleteAccountRequest(request, response, io).catch(next));
   // 타인 조회: 운영본과 같이 이메일·휴대폰 없이 이름·사진만
   router.get("/users/:id", auth, (request, response) => {
     const user = statements.userById.get(request.params.id);

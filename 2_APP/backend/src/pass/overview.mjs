@@ -6,6 +6,7 @@ import { auth } from "../auth/core.mjs";
 import { familyRisk, latestVitals, medicationsToday, screenings, todayKst, upcomingAppointments } from "./care.mjs";
 import { activityDays } from "./coach.mjs";
 import { lifesEssential8 } from "./insights.mjs";
+import { genomeSummary } from "./genome.mjs";
 
 const VITAL_LABELS = { bp: "혈압", pulse: "맥박", temp: "체온", glucose: "혈당", weight: "체중" };
 const vitalText = (vital) => (vital.type === "bp" ? `${vital.systolic}/${vital.diastolic}` : `${vital.value}`);
@@ -118,6 +119,16 @@ export function careOverview(userId) {
 
   // 유전 상담
   cards.push(card("genetics", { value: risk.length ? "가족력으로 상담하기" : "질문으로 상담하기", detail: "AI 사용에 동의하면 가족력 기반 안내를 받습니다" }));
+
+  // 유전체 결과(저장 · 열람만, 해석 없음)
+  const genome = genomeSummary(userId);
+  const sharedToMe = database.prepare(`SELECT COUNT(*) AS n FROM genome_shares s JOIN users u ON u.id = s.owner_user_id AND u.status = 'active'
+    WHERE s.viewer_user_id = ?`).get(userId).n;
+  cards.push(!genome.reports && !genome.files ? empty("genome", sharedToMe ? `가족 ${sharedToMe}명이 유전체 결과를 공유했습니다` : "검사 기관 결과지 · 원시 데이터를 보관하세요")
+    : card("genome", {
+      value: `보고서 ${genome.reports}건 · 항목 ${genome.variants}개`,
+      detail: `원본 파일 ${genome.files}개${sharedToMe ? ` · 가족 공유 ${sharedToMe}명` : ""}`,
+    }));
 
   return { date: today, cards };
 }

@@ -4,7 +4,8 @@ import { Router } from "express";
 import { database } from "../db/database.mjs";
 import { auth, invalid, nowIso } from "../auth/core.mjs";
 
-export const LEGAL_VERSIONS = { terms: "2026-12-11", privacy: "2026-12-11", sensitive: "2026-12-11", age14: "2026-12-11" };
+// 2026-12-11.2: 개인정보처리방침 · 민감정보 동의에 유전체 결과 보관, 백업 14일, 내 데이터 내려받기 · 탈퇴 절차를 더함(다시 동의 받음)
+export const LEGAL_VERSIONS = { terms: "2026-12-11", privacy: "2026-12-11.2", sensitive: "2026-12-11.2", age14: "2026-12-11" };
 export const REQUIRED_CONSENTS = ["terms", "privacy", "sensitive", "age14"];
 
 const upsert = database.prepare(`INSERT INTO user_consents(user_id, kind, version, agreed, updated_at) VALUES (?, ?, ?, ?, ?)

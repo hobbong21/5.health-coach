@@ -321,7 +321,7 @@ const serializeHealth = (row) => (row ? { ...Object.fromEntries(HEALTH_FIELDS.ma
 
 // ---------- 공지 관리자 키 ----------
 // 운영본과 다른 점: 기본값 '1234'를 쓰지 않는다. 운영에서는 ADMIN_KEY가 없으면 관리자 기능을 막는다.
-function adminAllowed(key) {
+export function adminAllowed(key) {
   const expected = process.env.ADMIN_KEY || (production ? "" : "1234");
   if (!expected || typeof key !== "string" || !key) return false;
   const a = createHash("sha256").update(key).digest();
