@@ -169,7 +169,7 @@ class CertWalletCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             color: style.color.withValues(alpha: .08),
             child: Row(children: [
-              const Expanded(child: Text('Gpass 상호 인증 · 법적 효력 없음', style: TextStyle(fontSize: 12, color: Colors.black54))),
+              const Expanded(child: Text('헬스케어커넥트 상호 인증 · 법적 효력 없음', style: TextStyle(fontSize: 12, color: Colors.black54))),
               Text('열기 →', style: TextStyle(color: style.deep, fontWeight: FontWeight.w600)),
             ]),
           ),
@@ -270,7 +270,7 @@ class CertDocument extends StatelessWidget {
         children: [
           Text(_longDate(cert['issuedAt'] as String?), style: const TextStyle(fontWeight: FontWeight.w500)),
           Row(mainAxisSize: MainAxisSize.min, children: [
-            const Text('Gpass 관계 인증 '),
+            const Text('헬스케어커넥트 관계 인증 '),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(border: Border.all(color: const Color(0xFFD0453D), width: 1.6), borderRadius: BorderRadius.circular(6)),
@@ -292,7 +292,7 @@ class CertDocument extends StatelessWidget {
     final did = '${cert['did'] ?? ''}';
     final shortDid = did.length > 24 ? '${did.substring(0, 18)}…${did.substring(did.length - 6)}' : did;
     return Text(
-      '진위 확인: 발행번호${did.isNotEmpty ? ' · DID $shortDid' : ''} · 이 문서는 Gpass 서비스 안에서 서로 수락한 관계를 보여 주는 확인서이며, 법적 효력이 있는 공문서가 아닙니다.',
+      '진위 확인: 발행번호${did.isNotEmpty ? ' · DID $shortDid' : ''} · 이 문서는 헬스케어커넥트 서비스 안에서 서로 수락한 관계를 보여 주는 확인서이며, 법적 효력이 있는 공문서가 아닙니다.',
       style: const TextStyle(fontSize: 11, color: Color(0xFF8A92A3), height: 1.5),
     );
   }
@@ -302,7 +302,7 @@ class CertDocument extends StatelessWidget {
     final custom = '${cert['customTitle'] ?? ''}';
     return [
       _head(),
-      _title('가족관계 확인서', 'Gpass 상호 인증 기반${custom.isNotEmpty ? ' · $custom' : ''}'),
+      _title('가족관계 확인서', '헬스케어커넥트 상호 인증 기반${custom.isNotEmpty ? ' · $custom' : ''}'),
       _table('본인', ['구분', '성명', '출생연월일', '성별', '확인 근거'], [
         ['본인', me.name, _birthText(me.birth), me.gender, selfId != null ? '본인 카드(본인 입력)' : '—'],
       ]),
@@ -310,7 +310,7 @@ class CertDocument extends StatelessWidget {
         for (final member in _others(cert))
           ['${member['relation'] ?? '가족'}', '${member['name'] ?? ''}', '비공개', '비공개', _dotDate(member['confirmedAt'] as String?)],
       ], muted: {2, 3}),
-      _statement('위 사람들은 Gpass에서 서로 가족 관계를 수락하였음을 확인합니다.'),
+      _statement('위 사람들은 헬스케어커넥트에서 서로 가족 관계를 수락하였음을 확인합니다.'),
       _foot('관계 인증'),
       const SizedBox(height: 10),
       const Text('다른 구성원의 생년월일·성별은 개인정보 보호를 위해 싣지 않습니다. 본인 칸은 본인 카드에 입력한 값입니다.',
@@ -325,7 +325,7 @@ class CertDocument extends StatelessWidget {
     final members = _members(cert);
     return [
       _head(),
-      _title('학급 구성원 확인서', 'Gpass 상호 인증 기반'),
+      _title('학급 구성원 확인서', '헬스케어커넥트 상호 인증 기반'),
       _table(null, ['학급(모임)명', '신청인', '확인 인원', '발급일'], [
         [name, me.name, '${members.length}명', _dotDate(cert['issuedAt'] as String?)],
       ]),
@@ -338,7 +338,7 @@ class CertDocument extends StatelessWidget {
             members[i]['relation'] == '본인' ? '—' : _dotDate(members[i]['confirmedAt'] as String?),
           ],
       ]),
-      _statement('위 사람들은 「$name」의 구성원으로서 Gpass에서 서로 관계를 수락하였음을 확인합니다.'),
+      _statement('위 사람들은 「$name」의 구성원으로서 헬스케어커넥트에서 서로 관계를 수락하였음을 확인합니다.'),
       _foot('학급 확인'),
     ];
   }
@@ -394,7 +394,7 @@ class CertDocument extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
             color: style.color.withValues(alpha: .08),
             child: Row(children: [
-              const Expanded(child: Text('Gpass 상호 인증 회원증 · 법적 효력 없음', style: TextStyle(fontSize: 11.5, color: Colors.black54))),
+              const Expanded(child: Text('헬스케어커넥트 상호 인증 회원증 · 법적 효력 없음', style: TextStyle(fontSize: 11.5, color: Colors.black54))),
               CertQr(cert, size: 52),
             ]),
           ),
@@ -474,7 +474,7 @@ Future<void> showVerifyDialog(BuildContext context, String id) async {
     builder: (context) => AlertDialog(
       icon: Icon(valid ? Icons.verified_outlined : Icons.error_outline, color: valid ? const Color(0xFF2BA57A) : const Color(0xFFE53935), size: 40),
       title: Text(valid
-          ? 'Gpass가 발급한 증명서입니다'
+          ? '헬스케어커넥트가 발급한 증명서입니다'
           : result['offline'] == true
               ? '검증 서버에 연결하지 못했습니다'
               : '확인되지 않는 증명서입니다'),
@@ -488,9 +488,9 @@ Future<void> showVerifyDialog(BuildContext context, String id) async {
               Text('구성원: ${(result['memberCount'] as num?)?.toInt() ?? 0}명(이름은 표시하지 않음)'),
               Text('전자 서명: ${result['hasVc'] == true ? 'VC 서명 있음' : '없음'}'),
               const SizedBox(height: 12),
-              const Text('법적 효력이 있는 공문서가 아니라 Gpass 안의 관계 확인서입니다.', style: TextStyle(fontSize: 12.5)),
+              const Text('법적 효력이 있는 공문서가 아니라 헬스케어커넥트 안의 관계 확인서입니다.', style: TextStyle(fontSize: 12.5)),
             ]
-          : [Text(result['offline'] == true ? '잠시 후 다시 QR을 찍어 주세요.' : '삭제됐거나 Gpass가 발급하지 않은 증명서입니다.')]),
+          : [Text(result['offline'] == true ? '잠시 후 다시 QR을 찍어 주세요.' : '삭제됐거나 헬스케어커넥트가 발급하지 않은 증명서입니다.')]),
       actions: [FilledButton(onPressed: () => Navigator.pop(context), child: const Text('닫기'))],
     ),
   );

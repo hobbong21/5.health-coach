@@ -161,7 +161,7 @@ class _ContactSyncState extends State<_ContactSync> {
       trailing: CountChip('${list.where((entry) => entry['registered'] == true).length} / ${list.length}'),
       children: [
         if (provider == null)
-          Text('이 기기에서는 휴대폰 연락처를 읽을 수 없어 아래에 직접 입력합니다. Gpass 앱(Android·iOS)에서는 휴대폰 연락처를 불러올 수 있습니다.',
+          Text('이 기기에서는 휴대폰 연락처를 읽을 수 없어 아래에 직접 입력합니다. 헬스케어커넥트 앱(Android·iOS)에서는 휴대폰 연락처를 불러올 수 있습니다.',
               style: TextStyle(fontSize: 13, color: context.gp.secondaryText))
         else
           FormFooter(
@@ -190,7 +190,7 @@ class _ContactSyncState extends State<_ContactSync> {
           ContactRow(
             name: '${entry['displayName'] ?? (entry['target'] as Map?)?['name'] ?? '이름 없음'}',
             subtitle: entry['registered'] == true
-                ? 'Gpass 가입자 · ${(entry['target'] as Map?)?['name'] ?? ''}'
+                ? '헬스케어커넥트 가입자 · ${(entry['target'] as Map?)?['name'] ?? ''}'
                 : entry['invitedAt'] != null
                     ? '미가입 · ${longDate(entry['invitedAt'])} 초대 기록'
                     : '미가입',
@@ -245,7 +245,7 @@ class _KakaoFriendsState extends State<_KakaoFriends> {
     final api = context.read<AppSession>().api;
     return Section(title: '카카오 친구', children: [
       FormFooter(
-        note: '카카오로 로그인(연결)한 계정은 카카오톡 친구 중 Gpass 가입자를 찾을 수 있습니다.',
+        note: '카카오로 로그인(연결)한 계정은 카카오톡 친구 중 헬스케어커넥트 가입자를 찾을 수 있습니다.',
         actions: [SaveButton('카카오 친구 불러오기', onPressed: loading ? null : load)],
       ),
       if (loading) const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator())),
@@ -256,7 +256,7 @@ class _KakaoFriendsState extends State<_KakaoFriends> {
       for (final friend in friends)
         ContactRow(
           name: '${friend['name']}',
-          subtitle: friend['registered'] == true ? (friend['relationConfirmed'] == true ? 'Gpass 가입자 · 관계 인증됨' : 'Gpass 가입자') : '미가입',
+          subtitle: friend['registered'] == true ? (friend['relationConfirmed'] == true ? '헬스케어커넥트 가입자 · 관계 인증됨' : '헬스케어커넥트 가입자') : '미가입',
           actions: [
             if (friend['registered'] == true)
               QuietButton('대화', onPressed: () => guard(context, () => chats.openChatWith('${friend['userId']}')))

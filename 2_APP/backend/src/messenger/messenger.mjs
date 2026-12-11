@@ -227,7 +227,7 @@ export function createApiRouter(io) {
   return router;
 }
 
-// Message writes are shared by the Gpass API, the Connect-pass /chat API and the
+// Message writes are shared by the 헬스케어커넥트 API, the Connect-pass /chat API and the
 // /chat socket namespace, so every client sees the same realtime events.
 export function postMessage(io, conversationId, sender, body) {
   const message = {

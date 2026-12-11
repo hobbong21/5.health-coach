@@ -62,7 +62,7 @@ database.exec(`
     ON messages(conversation_id, created_at, id);
 `);
 
-// Connect-pass account fields, added in place so existing Gpass accounts keep working.
+// Connect-pass account fields, added in place so existing 헬스케어커넥트 accounts keep working.
 // Accounts created before phone sign-up have phone = NULL.
 const userColumns = new Set(database.prepare("PRAGMA table_info(users)").all().map(({ name }) => name));
 for (const [column, definition] of [
@@ -545,6 +545,63 @@ database.exec(`
     updated_at TEXT NOT NULL
   );
   -- AI 인사이트 입력(2026-12-10): Life's Essential 8 설문(흡연 · 식사: nq 열 = 한국 성인 영양지수 NQ-2021 18문항 답, mepa 열은 예전 값) · 당뇨/약 복용 · 약물유전체 검사 결과(사용자가 결과지 보고 입력)
+  -- 안심 케어(월 정액): 구독, 모니터링 연결(대상자 동의 필수), 대상자 최근 위치, 위험 알림.
+  CREATE TABLE IF NOT EXISTS subscriptions (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    plan TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('active', 'cancelled')),
+    started_at TEXT NOT NULL,
+    current_period_end TEXT NOT NULL,
+    cancel_at_period_end INTEGER NOT NULL DEFAULT 0,
+    last_payment_id TEXT,
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS monitor_links (
+    id TEXT PRIMARY KEY,
+    watcher_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    member_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status TEXT NOT NULL CHECK (status IN ('pending', 'active', 'declined', 'revoked')),
+    reason TEXT NOT NULL CHECK (reason IN ('parent', 'child', 'condition', 'other')),
+    condition TEXT,
+    share_location INTEGER NOT NULL DEFAULT 1,
+    share_health INTEGER NOT NULL DEFAULT 1,
+    share_alerts INTEGER NOT NULL DEFAULT 1,
+    inactivity_hours INTEGER NOT NULL DEFAULT 12,
+    inactivity_alerted_at TEXT,
+    created_at TEXT NOT NULL,
+    responded_at TEXT,
+    UNIQUE (watcher_id, member_id)
+  );
+  CREATE INDEX IF NOT EXISTS monitor_links_member_idx ON monitor_links(member_id, status);
+  CREATE TABLE IF NOT EXISTS member_locations (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    lat REAL NOT NULL,
+    lng REAL NOT NULL,
+    accuracy REAL,
+    battery INTEGER,
+    moving INTEGER,
+    recorded_at TEXT NOT NULL
+  );
+  -- 마지막 신호(위치 보고 · 건강 기록 · 기기 동기화). 움직임 없음 알림에 쓴다.
+  CREATE TABLE IF NOT EXISTS member_signals (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    last_seen_at TEXT NOT NULL,
+    source TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS monitor_alerts (
+    id TEXT PRIMARY KEY,
+    watcher_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    member_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    level TEXT NOT NULL CHECK (level IN ('critical', 'warning', 'info')),
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    data TEXT,
+    created_at TEXT NOT NULL,
+    read_at TEXT
+  );
+  CREATE INDEX IF NOT EXISTS monitor_alerts_watcher_idx ON monitor_alerts(watcher_id, created_at);
+
   -- 약관 · 정책 동의(종류별 최신 동의 버전과 시각). 철회하면 agreed = 0.
   CREATE TABLE IF NOT EXISTS user_consents (
     user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/api.dart';
+import '../../core/location_report.dart';
+import '../views/family_view.dart';
 import '../../core/session.dart';
 
 /// 웹 app.js의 화면 상태: 대화 목록 · 고른 대화 · 목록 분류 · 지금 화면(view) · 정보 패널.
@@ -18,9 +20,52 @@ class MessengerController extends ChangeNotifier {
       realtime.on('typing').listen((event) => _onTyping(event.map)),
       realtime.on('consultant:message').listen((event) => _onDoctorMessage(event.map)),
       realtime.on('consultant:read').listen((_) => refreshDoctor()),
+      // 안심 케어: 보호자는 위험 알림 · 위치를, 대상자는 요청 · 연결 변경을 받는다.
+      realtime.on('monitor:alert').listen((event) => _onMonitorAlert(event.map)),
+      realtime.on('monitor:location').listen((_) => _bumpMonitor()),
+      realtime.on('monitor:link').listen((_) => _bumpMonitor()),
+      realtime.on('monitor:invite').listen((event) => _onMonitorInvite(event.map)),
     ]);
     refresh();
     refreshDoctor();
+    refreshMonitor();
+    LocationReporter.instance.refresh(api);
+  }
+
+  /// 안 읽은 안심 케어 위험 알림 수.
+  int monitorUnread = 0;
+
+  /// 위험 알림 · 위치 · 연결이 바뀌면 늘어난다(안심 케어 화면이 다시 불러옴).
+  int monitorVersion = 0;
+
+  /// 위험 알림 · 모니터링 요청이 실시간으로 왔을 때(셸이 화면 위 알림을 띄운다).
+  void Function(Map alert)? onMonitorAlert;
+  void Function(Map invite)? onMonitorInvite;
+
+  Future<void> refreshMonitor() async {
+    try {
+      monitorUnread = ((await api.get('/monitor/alerts') as Map)['unread'] as num?)?.toInt() ?? 0;
+      monitorVersion += 1;
+      notifyListeners();
+    } catch (_) {
+      // 표시용 숫자라 실패해도 다음 이벤트에서 다시 맞춘다.
+    }
+  }
+
+  void _bumpMonitor() {
+    monitorVersion += 1;
+    notifyListeners();
+  }
+
+  void _onMonitorAlert(Map alert) {
+    monitorUnread += 1;
+    _bumpMonitor();
+    onMonitorAlert?.call(alert);
+  }
+
+  void _onMonitorInvite(Map invite) {
+    _bumpMonitor();
+    onMonitorInvite?.call(invite);
   }
 
   /// 안 읽은 닥터 메시지 수(하단 메뉴 '홈' 표시).
@@ -80,6 +125,7 @@ class MessengerController extends ChangeNotifier {
 
   @override
   void dispose() {
+    LocationReporter.instance.stop();
     for (final subscription in _subscriptions) {
       subscription.cancel();
     }
@@ -177,7 +223,16 @@ class MessengerController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 안심 케어 · 관계 화면으로 바로 열 때마다 늘어난다('가족' 탭이 그 구역으로 다시 열림).
+  int familyOpens = 0;
+
   void setView(String value) {
+    // 안심 케어 · 관계 네트워크는 하단 '가족' 탭 안에 있다(그 구역으로 연다).
+    if (value == 'guardian' || value == 'relations') {
+      FamilyView.section = value;
+      familyOpens += 1;
+      value = 'family';
+    }
     view = value;
     threadOpen = false;
     detailOpen = false;

@@ -222,7 +222,7 @@ export function createPassExtrasRouter({ io } = {}) {
   router.get("/certificates/:id/verify", rateLimit({ max: 60, windowMs: 60_000, key: (request) => `cert-verify:${request.ip}` }), (request, response) => {
     const row = /^[0-9a-f-]{36}$/u.test(request.params.id) ? database.prepare("SELECT * FROM certificates WHERE id = ?").get(request.params.id) : null;
     if (!row) return response.status(404).json({ valid: false });
-    response.json({ valid: true, issuer: "Gpass", kind: row.kind, title: row.title, serial: certificateSerial(row), issuedAt: row.issued_at,
+    response.json({ valid: true, issuer: "헬스케어커넥트", kind: row.kind, title: row.title, serial: certificateSerial(row), issuedAt: row.issued_at,
       memberCount: (parse(row.members) ?? []).length, hasVc: Boolean(row.vc_jwt) });
   });
 

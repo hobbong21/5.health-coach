@@ -11,6 +11,7 @@ import express, { Router } from "express";
 import { database } from "../db/database.mjs";
 import { auth, fail, invalid, nowIso, rateLimit } from "../auth/core.mjs";
 import { sexOf, todayKst } from "./care.mjs";
+import { checkHealthSignals } from "./guardian.mjs";
 
 const scale = process.env.NODE_ENV === "test" ? 100 : 1;
 const limit = (name, max, windowMs = 60_000) => rateLimit({ max: max * scale, windowMs, key: (request) => `${name}:${request.user?.id ?? request.ip}` });
@@ -336,6 +337,21 @@ export function createRecordsRouter() {
         added += insert.run(request.user.id, source, sample.type, sample.value, sample.value2 ?? null, spec[0], start, end, text(sample.device, 80), sample.uid, now).changes;
       }
     })();
+    // 안심 케어: 최근 2시간 안의 기기 수치 중 종류별 최신 값으로 위험 신호를 본다.
+    const recent = new Date(Date.now() - 2 * 3_600_000).toISOString();
+    const latest = new Map();
+    for (const sample of samples) {
+      if (typeof sample?.end !== "string" || !ISO.test(sample.end) || new Date(sample.end).toISOString() < recent || typeof sample.value !== "number") continue;
+      const previous = latest.get(sample.type);
+      if (!previous || previous.end < sample.end) latest.set(sample.type, sample);
+    }
+    const map = { heart_rate: "pulse", spo2: "spo2", blood_glucose: "glucose", body_temperature: "temp" };
+    const readings = [];
+    for (const [type, sample] of latest) {
+      if (map[type]) readings.push({ type: map[type], value: sample.value });
+      else if (type === "blood_pressure" && typeof sample.value2 === "number") readings.push({ type: "bp", systolic: sample.value, diastolic: sample.value2 });
+    }
+    checkHealthSignals(request.user.id, readings, `device:${source}`);
     response.json({ ok: true, received: samples.length, added, skipped });
   });
   router.get("/care/wearable", (request, response) => {

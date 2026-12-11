@@ -2,15 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/brand.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
-import '../../main.dart' show showAppNotice, showAppToast;
+import '../../main.dart' show showAppNotice, showAppToast, showCriticalAlert;
 import '../../widgets/kit.dart';
 import '../call/call_controller.dart';
 import '../call/call_overlay.dart';
 import '../views/consultant_view.dart';
 import '../views/contacts_view.dart';
 import '../views/feed_view.dart';
+import '../views/alerts_view.dart';
+import '../views/family_view.dart';
+import '../views/guardian_view.dart';
+import 'quick_record.dart';
 import '../views/home_view.dart';
 import '../views/myid_view.dart';
 import '../views/points_view.dart';
@@ -42,6 +47,24 @@ class MessengerShell extends StatelessWidget {
             final title = '${message['title'] ?? ''}'.trim();
             showAppNotice('닥터 메시지: ${title.isEmpty ? message['body'] : title}', actionLabel: '보기', onAction: () => chats.setView('consultant'));
           };
+          // 안심 케어 위험 알림: 어느 화면에 있든 알림을 띄운다. 긴급(SOS · 낙상 · 위험 수치)은 대화상자로.
+          chats.onMonitorAlert = (alert) {
+            if (alert['level'] == 'critical') {
+              showCriticalAlert('${alert['title']}', '${alert['body']}', onOpen: () {
+                GuardianView.tab = 'alerts';
+                chats.setView('guardian');
+              });
+            } else {
+              showAppNotice('안심 케어: ${alert['title']}', actionLabel: '보기', onAction: () {
+                GuardianView.tab = 'alerts';
+                chats.setView('guardian');
+              });
+            }
+          };
+          chats.onMonitorInvite = (invite) => showAppNotice('${invite['watcherName']}님이 안심 케어 모니터링을 요청했습니다', actionLabel: '보기', onAction: () {
+                GuardianView.tab = 'me';
+                chats.setView('guardian');
+              });
           return chats;
         }),
         ChangeNotifierProvider(
@@ -55,7 +78,7 @@ class MessengerShell extends StatelessWidget {
 
 /// 메뉴 화면의 머리글(웹 PassViews의 title·subtitle과 같은 글).
 const _views = <String, (String?, String, String)>{
-  'home': (null, 'Gpass 홈', '내 건강정보와 가족 건강 관리를 한눈에 봅니다.'),
+  'home': (null, kAppName, kAppSubtitle),
   'consultant': (null, 'AI 컨설턴트 닥터', '닥터가 보내는 추천과 상태 확인 메시지를 봅니다.'),
   'saved': ('SAVED', '저장 항목', '나에게 보내기 대화를 모았습니다.'),
   'contacts': ('DIRECT CONVERSATIONS', '연락처', '1:1 대화를 나눈 가입자만 표시합니다.'),
@@ -64,19 +87,23 @@ const _views = <String, (String?, String, String)>{
   'myid': (null, '내 신분 카드 · 증명서', '본인 카드와 수락된 관계로 발급한 증명서를 관리합니다.'),
   'points': (null, '포인트 · 신뢰 정원', '실제 활동 기록으로 쌓이는 포인트입니다.'),
   'healthcare': (null, '헬스케어', '건강정보·바이탈·일지·복약·진료 기록과 가족력·권장 검진·유전 상담을 한곳에서 관리합니다.'),
-  'notices': (null, '공지', 'Gpass 공지사항입니다.'),
+  'notices': (null, '공지', '헬스케어커넥트 공지사항입니다.'),
   'payments': (null, '결제', '결제 시험과 결제 내역을 봅니다.'),
+  'family': (null, '가족', '가족을 지키고(안심 케어), 혈연 · 지역 관계를 관리합니다.'),
+  'alerts': (null, '알림', '닥터의 추천과 가족 위험 신호를 한곳에서 봅니다.'),
+  'guardian': (null, '안심 케어', '부모님 · 자녀 · 위험 질환이 있는 가족의 위치와 건강 위험 신호를 실시간으로 받습니다.'),
   'support': (null, '고객센터', '문의를 남기고 접수 내역을 확인합니다.'),
   'settings': ('PREFERENCES / LOCAL', '설정', '앱 화면과 이 브라우저의 표시 옵션을 관리합니다.'),
 };
 
 /// 서브 메뉴(하단 메뉴): 건강 홈 · 대화 · 자주 쓰는 화면. 나머지는 ☰ 메뉴에 있다.
+/// 가운데 'record'는 화면이 아니라 ＋ 기록 버튼(바로 기록 시트).
 const _subMenu = <(String, String, IconData, IconData)>[
   ('home', '홈', Icons.home_outlined, Icons.home_rounded),
-  ('chats', '대화', Icons.chat_bubble_outline, Icons.chat_bubble),
-  ('relations', '관계', Icons.hub_outlined, Icons.hub),
-  ('myid', '신분·증명서', Icons.badge_outlined, Icons.badge),
   ('healthcare', '헬스케어', Icons.favorite_border, Icons.favorite),
+  ('record', '기록', Icons.add, Icons.add),
+  ('family', '가족', Icons.family_restroom_outlined, Icons.family_restroom),
+  ('chats', '대화', Icons.chat_bubble_outline, Icons.chat_bubble),
 ];
 
 /// 하단 메뉴나 상단 메뉴바로 여는 화면(휴대폰에서 뒤로 화살표 대신 ☰ 메뉴를 둔다).
@@ -101,6 +128,31 @@ class _SubMenu extends StatelessWidget {
             height: 64,
             child: Row(children: [
               for (final (view, label, icon, activeIcon) in _subMenu)
+                if (view == 'record')
+                  Expanded(
+                    child: Semantics(
+                      button: true,
+                      label: '기록하기',
+                      excludeSemantics: true,
+                      child: Center(
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => showQuickRecord(context),
+                          child: Container(
+                            width: 50,
+                            height: 50,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: primary,
+                              boxShadow: [BoxShadow(color: primary.withValues(alpha: .35), blurRadius: 10, offset: const Offset(0, 3))],
+                            ),
+                            child: const Icon(Icons.add, color: Colors.white, size: 30),
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                else
                 Expanded(
                   child: Semantics(
                     selected: chats.view == view,
@@ -121,8 +173,9 @@ class _SubMenu extends StatelessWidget {
                             borderRadius: BorderRadius.circular(15),
                           ),
                           child: Badge(
-                            isLabelVisible: (view == 'chats' && unread > 0) || (view == 'home' && chats.doctorUnread > 0),
-                            label: Text('${view == 'home' ? chats.doctorUnread : unread}'),
+                            isLabelVisible: (view == 'chats' && unread > 0) || (view == 'family' && chats.monitorUnread > 0),
+                            backgroundColor: view == 'family' ? const Color(0xFFE5484D) : null,
+                            label: Text('${view == 'family' ? chats.monitorUnread : unread}'),
                             child: Icon(chats.view == view ? activeIcon : icon, size: 22, color: chats.view == view ? primary : context.gp.secondaryText),
                           ),
                         ),
@@ -254,6 +307,9 @@ class _Workspace extends StatelessWidget {
       'healthcare' => const HealthcareView(),
       'notices' => const NoticesView(),
       'payments' => const PaymentsView(),
+      'guardian' => const GuardianView(),
+      'family' => FamilyView(key: ValueKey('family${chats.familyOpens}')),
+      'alerts' => const AlertsView(),
       'support' => const SupportView(),
       _ => const SettingsView(),
     };

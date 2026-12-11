@@ -12,7 +12,7 @@ import '../../core/session.dart';
 import 'nebula_model.dart';
 
 // 관계 성운: 관계 › 네트워크 탭의 그림(웹 js/pass/relation-nebula.js를 옮김, 소유자 디자인 관계그래프UI.html 기준).
-// 원본과 다른 점(사실만 표시): 나이·주소·소개·접속 중 표시는 없는 데이터라 그리지 않고, 채팅은 실제 Gpass 대화로 넘긴다.
+// 원본과 다른 점(사실만 표시): 나이·주소·소개·접속 중 표시는 없는 데이터라 그리지 않고, 채팅은 실제 헬스케어커넥트 대화로 넘긴다.
 
 /// 테마 색(웹 CSS 변수 --nb-*).
 class _NbTheme {

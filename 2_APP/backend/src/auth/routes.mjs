@@ -1,7 +1,7 @@
 // /api/auth/* — g-pass.site 운영본(Connect-pass auth.controller/service)과 같은 계약.
 // 문자 인증 가입(이메일 선택), 비밀번호·인증번호·간편번호 로그인, 카카오·구글 로그인과 계정 연결,
 // 휴대폰 연결, 토큰 회전, 세션(기기) 관리, 비밀번호 재설정.
-// 브라우저 로그인에는 Gpass 화면이 쓰는 HttpOnly 세션 쿠키도 함께 준다.
+// 브라우저 로그인에는 헬스케어커넥트 화면이 쓰는 HttpOnly 세션 쿠키도 함께 준다.
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { Router } from "express";

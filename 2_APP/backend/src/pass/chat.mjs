@@ -1,5 +1,5 @@
 // Connect-pass chat contract (/api/chat/* and the /chat socket namespace),
-// served from Gpass conversations so both UIs share one message history.
+// served from 헬스케어커넥트 conversations so both UIs share one message history.
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { database } from "../db/database.mjs";

@@ -10,6 +10,7 @@ import { auth, fail, invalid, nowIso, rateLimit } from "../auth/core.mjs";
 import { pushConsultantMessage } from "./services.mjs";
 import { latestCheckupSummary, wearableContext } from "./records.mjs";
 import { insightsContext } from "./insights.mjs";
+import { touchSignal } from "./guardian.mjs";
 import { VITAL_TYPES, familyRisk, latestVitals, medicationsToday, todayKst, upcomingAppointments } from "./care.mjs";
 
 const test = process.env.NODE_ENV === "test";
@@ -29,7 +30,7 @@ export const aiConfigured = () => Boolean(process.env.ANTHROPIC_API_KEY || proce
 let client;
 const anthropic = () => (client ??= new Anthropic({ timeout: 90_000, maxRetries: 2 }));
 
-const SYSTEM = `당신은 가족 헬스케어 앱 Gpass의 'AI 컨설턴트 닥터'입니다. 한국어로, 따뜻하지만 간결하게 답합니다.
+const SYSTEM = `당신은 가족 헬스케어 앱 헬스케어커넥트의 'AI 컨설턴트 닥터'입니다. 한국어로, 따뜻하지만 간결하게 답합니다.
 
 역할
 - 사용자의 건강 기록(건강정보·바이탈·복약·움직임·수면·컨디션·가족 병력)과 오늘의 날씨를 보고, 예방과 생활 관리에 도움이 되는 조언을 합니다.
@@ -502,6 +503,7 @@ export function createCoachRouter({ io } = {}) {
     const problem = checkEntry(entry);
     if (problem) return invalid(response, problem);
     upsert.run(request.user.id, entry.date, "manual", count(entry.steps, 200_000), count(entry.activeMinutes, 1440), count(entry.sleepMinutes, 1440), nowIso());
+    touchSignal(request.user.id, "activity");
     response.json({ ok: true, day: activityDays(request.user.id, 1, entry.date)[0] });
   });
   router.delete("/care/activity/:date", auth, (request, response) => {
@@ -516,6 +518,7 @@ export function createCoachRouter({ io } = {}) {
     database.transaction(() => {
       for (const entry of entries) upsert.run(request.user.id, entry.date, source, count(entry.steps, 200_000), count(entry.activeMinutes, 1440), count(entry.sleepMinutes, 1440), nowIso());
     })();
+    touchSignal(request.user.id, "activity");
     response.json({ ok: true, saved: entries.length });
   });
 

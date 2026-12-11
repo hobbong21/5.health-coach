@@ -21,6 +21,7 @@ import { createGroupsRouter } from "./pass/groups.mjs";
 import { createPassServicesRouter } from "./pass/services.mjs";
 import { createCareRouter } from "./pass/care.mjs";
 import { createCoachRouter, startBriefingScheduler } from "./pass/coach.mjs";
+import { createGuardianRouter, setGuardianIo, startInactivityChecker } from "./pass/guardian.mjs";
 import { graph } from "./graph/index.mjs";
 
 // The UI lives in ../../frontend: dist/ after `npm run build`, otherwise src/ as-is.
@@ -96,6 +97,10 @@ app.use("/api", createOverviewRouter());
 app.use("/api", createCoachRouter({ io }));
 // AI 컨설턴트 아침 브리핑: 사용자가 정한 시각(KST)에 닥터 메시지로 보낸다.
 const stopBriefings = startBriefingScheduler(io);
+// 안심 케어(월 정액): 대상자 위험 신호 → 보호자 실시간 알림, 10분마다 움직임 없음 점검.
+setGuardianIo(io);
+app.use("/api", createGuardianRouter());
+const stopInactivity = startInactivityChecker();
 app.use("/api", createPassSocialRouter({ io }));
 app.use("/api", createPassChatRouter({ io }));
 app.use("/api", createPassExtrasRouter({ io }));
@@ -116,7 +121,7 @@ app.get("/healthz", async (_request, response) => {
   response.json({ status: "ok", database: "ok", graph: graphStatus?.degraded ? "degraded" : graphStatus?.engine ?? "unknown" });
 });
 
-// 예전 g-pass.site 화면 주소(북마크·공유 링크)는 Gpass 앱으로 보낸다. /login.html과 약관 페이지는 같은 주소로 남긴다.
+// 예전 g-pass.site 화면 주소(북마크·공유 링크)는 헬스케어커넥트 앱으로 보낸다. /login.html과 약관 페이지는 같은 주소로 남긴다.
 const legacyPages = /^\/(?:admin|all|cert|contact|dev|health-view|health|notice|profile-edit|qr|self-id|services|trust|tutorial|verify)\.html$|^\/views\/[\w-]+\.html$/u;
 app.get(legacyPages, (_request, response) => response.redirect(302, "/"));
 
@@ -155,7 +160,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535)
 await graph.start();
 
 httpServer.listen(port, host, () => {
-  process.stdout.write(`Gpass API + static server: http://${host}:${port}\n`);
+  process.stdout.write(`헬스케어커넥트 API + static server: http://${host}:${port}\n`);
   process.stdout.write(`Static frontend: ${staticRoot}\n`);
   process.stdout.write(`SQLite database: ${databasePath}\n`);
 });
@@ -165,6 +170,7 @@ function shutdown() {
   if (shuttingDown) return;
   shuttingDown = true;
   stopBriefings();
+  stopInactivity();
   io.close();
   httpServer.close(async () => {
     await graph.close().catch(() => {});

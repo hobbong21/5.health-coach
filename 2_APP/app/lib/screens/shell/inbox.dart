@@ -11,21 +11,24 @@ import 'messenger_controller.dart';
 
 /// ☰ 메뉴의 항목. 공지·설정·결제는 상단 메뉴바([TopMenuActions])로,
 /// 고객센터·야간 모드·로그아웃은 설정 안으로 옮겼다(2026-12-10 소유자 결정).
+/// 2026-12-11 CTA 개선(소유자 결정): 하단 메뉴는 홈 · 헬스케어 · ＋ 기록 · 가족 · 대화, 상단은 🔔 알림 · 설정.
+/// 자주 안 쓰는 화면(신분 · 증명서, 공지, 결제 등)은 ☰ 메뉴로.
 const menuViews = <(String, String, IconData)>[
-  ('saved', '저장 항목', Icons.bookmark_border),
-  ('contacts', '연락처', Icons.person_outline),
-  ('feed', '소식', Icons.article_outlined),
+  ('guardian', '안심 케어 (가족 지키기)', Icons.shield_outlined),
   ('relations', '관계 네트워크', Icons.hub_outlined),
   ('myid', '내 신분 카드 · 증명서', Icons.badge_outlined),
+  ('contacts', '연락처', Icons.person_outline),
+  ('saved', '저장 항목', Icons.bookmark_border),
+  ('feed', '소식', Icons.article_outlined),
   ('points', '포인트 · 신뢰 정원', Icons.spa_outlined),
-  ('healthcare', '헬스케어', Icons.favorite_border),
+  ('notices', '공지', Icons.campaign_outlined),
+  ('payments', '결제 · 구독', Icons.credit_card_outlined),
 ];
 
-/// 상단 메뉴바: 공지 · 설정 · 결제(휴대폰 상단바와 대화 목록 머리글 오른쪽).
+/// 상단 메뉴바: 🔔 알림(닥터 메시지 + 안심 케어 위험 알림) · 설정.
 const topMenuViews = <(String, String, IconData, IconData)>[
-  ('notices', '공지', Icons.campaign_outlined, Icons.campaign),
+  ('alerts', '알림', Icons.notifications_none, Icons.notifications),
   ('settings', '설정', Icons.settings_outlined, Icons.settings),
-  ('payments', '결제', Icons.credit_card_outlined, Icons.credit_card),
 ];
 
 class TopMenuActions extends StatelessWidget {
@@ -45,7 +48,12 @@ class TopMenuActions extends StatelessWidget {
             foregroundColor: chats.view == view ? context.cs.primary : null,
           ),
           onPressed: () => chats.setView(view),
-          icon: Icon(icon),
+          icon: Badge(
+            isLabelVisible: view == 'alerts' && chats.doctorUnread + chats.monitorUnread > 0,
+            backgroundColor: chats.monitorUnread > 0 ? const Color(0xFFE5484D) : null,
+            label: Text('${chats.doctorUnread + chats.monitorUnread}'),
+            child: Icon(icon),
+          ),
           selectedIcon: Icon(activeIcon),
         ),
     ]);

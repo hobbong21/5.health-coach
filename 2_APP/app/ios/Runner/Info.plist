@@ -5,7 +5,7 @@
 	<key>NSHealthShareUsageDescription</key>
 	<string>걸음 수·수면·운동 시간과 Apple Watch 등의 심박·산소포화도·혈압·혈당·체중 기록을 읽어 건강정보와 AI 컨설턴트 닥터 상담에 씁니다. 건강 앱에 쓰지는 않습니다.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Gpass는 건강 앱에 데이터를 쓰지 않습니다.</string>
+	<string>헬스케어커넥트는 건강 앱에 데이터를 쓰지 않습니다.</string>
 	<!-- 개발용 로컬 서버(http://127.0.0.1:4173) 접속 허용. 원격 서버는 HTTPS만. -->
 	<key>NSAppTransportSecurity</key>
 	<dict>
@@ -13,8 +13,10 @@
 		<true/>
 	</dict>
 	<!-- 권한 안내 문구(처음 쓸 때 iOS가 보여 준다) -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>안심 케어에서 수락한 보호자에게 최근 위치 1곳을 보내려면 위치 정보가 필요합니다. 이동 경로는 저장하지 않으며, 공유는 언제든 끌 수 있습니다.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Gpass 음성 통화에서 목소리를 전하고, 닥터에게 말로 물어볼 때 마이크가 필요합니다.</string>
+	<string>헬스케어커넥트 음성 통화에서 목소리를 전하고, 닥터에게 말로 물어볼 때 마이크가 필요합니다.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>닥터에게 말로 물어보면 말을 글자로 바꾸려고 음성 인식을 씁니다.</string>
 	<key>NSCameraUsageDescription</key>
@@ -22,13 +24,13 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>프로필·대화·신분증 사진을 앨범에서 고르려면 사진 접근이 필요합니다.</string>
 	<key>NSContactsUsageDescription</key>
-	<string>주소록에 있는 사람 중 Gpass를 쓰는 사람을 찾으려면 연락처가 필요합니다. 전화번호는 알아볼 수 없게 바꾼 값과 이름만 서버에 보관합니다.</string>
+	<string>주소록에 있는 사람 중 헬스케어커넥트를 쓰는 사람을 찾으려면 연락처가 필요합니다. 전화번호는 알아볼 수 없게 바꾼 값과 이름만 서버에 보관합니다.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Gpass</string>
+	<string>헬스케어커넥트</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

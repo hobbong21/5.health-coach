@@ -4,6 +4,7 @@
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import { database } from "../db/database.mjs";
+import { checkHealthSignals } from "./guardian.mjs";
 import { auth, fail, invalid, nowIso, rateLimit } from "../auth/core.mjs";
 import { pushConsultantMessage } from "./services.mjs";
 
@@ -264,6 +265,8 @@ export function createCareRouter({ io } = {}) {
     const saved = database.prepare(`INSERT INTO vitals(id, user_id, type, value, systolic, diastolic, context, note, measured_at, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`).get(row.id, request.user.id, type, row.value, row.systolic, row.diastolic, row.context, note, measuredAt, nowIso());
     const out = vitalOut(saved, heightOf(request.user.id));
+    // 안심 케어: 위험 수준이면 나를 모니터링하는 보호자에게 바로 알림.
+    checkHealthSignals(request.user.id, [{ type, value: row.value, systolic: row.systolic, diastolic: row.diastolic }], "vitals");
     // 범위를 크게 벗어나면 닥터가 상태 확인 메시지를 보낸다(종류마다 하루 한 번).
     if (["high", "low"].includes(out.assessment.level) && type !== "weight") {
       const title = `${VITAL_TYPES[type].label} 확인이 필요해요`;

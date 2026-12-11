@@ -21,6 +21,21 @@ const careItems = <(String, String, IconData)>[
   ('genetics', '유전 상담', Icons.biotech_outlined),
 ];
 
+/// 카드의 행동 문구(동사). (기록이 있을 때, 비어 있을 때)
+const careActions = <String, (String, String)>{
+  'health': ('확인하기', '정보 입력하기'),
+  'insights': ('점수 보기', '점수 받기'),
+  'vitals': ('기록하기', '첫 혈압 기록'),
+  'journal': ('일지 쓰기', '일지 쓰기'),
+  'activity': ('기록하기', '걸음 기록하기'),
+  'meds': ('체크하기', '약 등록하기'),
+  'visits': ('기록 보기', '진료 추가하기'),
+  'appointments': ('예약 보기', '예약 추가하기'),
+  'family': ('가족력 보기', '병력 추가하기'),
+  'screening': ('검진 보기', '결과지 올리기'),
+  'genetics': ('상담하기', '상담 시작하기'),
+};
+
 String careTitle(String key) => careItems.firstWhere((item) => item.$1 == key, orElse: () => (key, key, Icons.circle)).$2;
 
 /// 입력 화면을 전체 화면으로 연다. 저장 후 돌아오면 true(호출한 쪽에서 새로 읽기).
@@ -93,13 +108,24 @@ class ResultCard extends StatelessWidget {
               ],
             ],
             ...children,
-            if (onTap != null) ...[
+            // 버튼 규칙: 비어 있는 카드는 주 행동을 파란 채움 버튼 1개로, 기록이 있으면 글자 버튼(동사)으로.
+            if (onTap != null && action.isNotEmpty) ...[
               const SizedBox(height: 10),
-              Row(children: [
-                const Spacer(),
-                Text(empty ? '입력하기' : action, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: context.cs.primary)),
-                Icon(Icons.chevron_right, size: 18, color: context.cs.primary),
-              ]),
+              if (empty)
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: onTap,
+                    style: FilledButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 10)),
+                    child: Text(action == '수정하기' ? '입력하기' : action, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ),
+                )
+              else
+                Row(children: [
+                  const Spacer(),
+                  Flexible(child: Text(action, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: context.cs.primary))),
+                  Icon(Icons.chevron_right, size: 18, color: context.cs.primary),
+                ]),
             ],
           ]),
         ),
@@ -168,7 +194,7 @@ class CareHub extends StatelessWidget {
                     detail: byKey[key]?['detail'] as String?,
                     status: (byKey[key]?['status'] as Map?)?['label'] as String?,
                     level: (byKey[key]?['status'] as Map?)?['level'] as String?,
-                    action: '자세히',
+                    action: byKey[key]?['empty'] == true ? careActions[key]!.$2 : careActions[key]!.$1,
                     onTap: () => onOpen(key),
                   ),
               ]),

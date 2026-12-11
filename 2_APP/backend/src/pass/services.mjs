@@ -7,6 +7,7 @@ import { AI_MODEL, aiConfigured, askClaude } from "./coach.mjs";
 import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, randomUUID, timingSafeEqual } from "node:crypto";
 import jwt from "jsonwebtoken";
 import { Router } from "express";
+import { activateSubscription } from "./guardian.mjs";
 import { database } from "../db/database.mjs";
 import { auth, fail, invalid, nowIso, rateLimit } from "../auth/core.mjs";
 import { familyRisk, latestVitals, medicationsToday, screenings, todayKst, upcomingAppointments, VITAL_TYPES } from "./care.mjs";
@@ -80,7 +81,7 @@ function serializeCert(row) {
     id: row.id, kind: row.kind, title: row.title, customTitle: row.custom_title, customImage: row.custom_image,
     issuedAt: row.issued_at, did: row.did ?? null, hasVc: Boolean(row.vc_jwt),
     members: members.map((member) => {
-      // Gpass 화면(/api/certificates)으로 만든 증명서는 id가 사용자 id다.
+      // 헬스케어커넥트 화면(/api/certificates)으로 만든 증명서는 id가 사용자 id다.
       const targetUserId = member.targetUserId !== undefined ? member.targetUserId : (member.confirmed ? member.id : null);
       return {
         id: member.memberId ?? member.id, name: member.name, gender: member.gender ?? null, relation: member.relation ?? null,
@@ -269,7 +270,10 @@ async function kakaoMemo(userId, message) {
 
 // ---------- 결제(포트원) ----------
 // 금액은 서버가 정한다. 지금은 결제 인프라 확인용 시험 품목만 있다(운영본과 같음).
-const PRICE_TABLE = { test_charge: { amount: 1000, orderName: "결제 테스트 (1,000원)" } };
+const PRICE_TABLE = {
+  test_charge: { amount: 1000, orderName: "결제 테스트 (1,000원)" },
+  monitor_monthly: { amount: 5500, orderName: "헬스케어커넥트 안심 케어 1개월 (5,500원)" },
+};
 const portoneConfigured = () => Boolean(process.env.PORTONE_STORE_ID && process.env.PORTONE_API_SECRET);
 const paymentConfig = () => ({
   configured: portoneConfigured(),
@@ -469,7 +473,9 @@ export function createPassServicesRouter({ io } = {}) {
       if (!portoneConfigured()) {
         // 운영본과 다른 점: 운영본은 키가 없으면 운영에서도 결제를 승인 처리했다. 여기서는 개발 환경에서만 승인한다.
         if (production) return invalid(response, "결제가 설정되지 않았습니다");
-        return response.json(serializePayment(update.get("paid", JSON.stringify({ demo: true }), nowIso(), paymentId)));
+        const demoPaid = update.get("paid", JSON.stringify({ demo: true }), nowIso(), paymentId);
+        if (demoPaid.item_type === "monitor_monthly") activateSubscription(demoPaid.user_id, paymentId);
+        return response.json(serializePayment(demoPaid));
       }
       const portone = await fetch(`https://api.portone.io/payments/${encodeURIComponent(paymentId)}`, {
         headers: { Authorization: `PortOne ${process.env.PORTONE_API_SECRET}` }, signal: AbortSignal.timeout(10_000),
@@ -477,7 +483,9 @@ export function createPassServicesRouter({ io } = {}) {
       const payment = await portone.json().catch(() => ({}));
       const paid = portone.ok && payment?.status === "PAID" && payment?.amount?.total === row.amount;
       if (!paid) process.stderr.write(`[결제] 검증 실패 paymentId=${paymentId} status=${payment?.status} amount=${payment?.amount?.total}\n`);
-      response.json(serializePayment(update.get(paid ? "paid" : "failed", JSON.stringify(payment).slice(0, 8000), nowIso(), paymentId)));
+      const updated = update.get(paid ? "paid" : "failed", JSON.stringify(payment).slice(0, 8000), nowIso(), paymentId);
+      if (paid && updated.item_type === "monitor_monthly") activateSubscription(updated.user_id, paymentId);
+      response.json(serializePayment(updated));
     } catch (error) { next(error); }
   });
 

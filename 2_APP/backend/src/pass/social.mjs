@@ -420,7 +420,7 @@ export function createPassSocialRouter({ io }) {
     } catch (error) { next(error); }
   });
   // 네트워크 뷰: 나를(또는 내 관계망 안의 root를) 중심으로 확인된 관계와 내가 속한 그룹을 서버 상한까지 펼친다.
-  // 응답은 Gpass 형식(type·source·target·name)과 운영본 vis-network 형식(label·group·title, from·to·via)을 함께 담는다.
+  // 응답은 헬스케어커넥트 형식(type·source·target·name)과 운영본 vis-network 형식(label·group·title, from·to·via)을 함께 담는다.
   const VIS_RANK = { me: 5, family: 4, teacher: 3, parent: 3, student: 2, friend: 1 };
   const CERT_GROUP = { family: "family", club: "friend", class: "student", company: "friend" };
   router.get("/graph/network", auth, async (request, response, next) => {

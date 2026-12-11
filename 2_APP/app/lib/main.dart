@@ -4,6 +4,7 @@ import 'screens/legal/legal_screens.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
+import 'core/brand.dart';
 import 'core/session.dart';
 import 'core/theme.dart';
 import 'screens/shell/messenger_shell.dart';
@@ -11,11 +12,37 @@ import 'screens/login_screen.dart';
 
 /// 화면 어디서든(통화 등) 짧은 안내를 띄운다(웹 showToast).
 final appMessenger = GlobalKey<ScaffoldMessengerState>();
+final appNavigator = GlobalKey<NavigatorState>();
 
 void showAppToast(String message) {
   appMessenger.currentState
     ?..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
+}
+
+/// 안심 케어 긴급 알림(SOS · 낙상 · 위험 수치): 놓치지 않게 대화상자로 띄운다.
+void showCriticalAlert(String title, String body, {required VoidCallback onOpen}) {
+  final context = appNavigator.currentContext;
+  if (context == null) return;
+  showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      icon: const Icon(Icons.warning_amber_rounded, color: Color(0xFFE5484D), size: 40),
+      title: Text(title),
+      content: Text(body),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('닫기')),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFE5484D)),
+          onPressed: () {
+            Navigator.pop(context);
+            onOpen();
+          },
+          child: const Text('자세히 보기'),
+        ),
+      ],
+    ),
+  );
 }
 
 /// 눌러서 화면을 여는 알림(닥터 메시지 등).
@@ -45,9 +72,10 @@ class GpassApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final session = context.watch<AppSession>();
     return MaterialApp(
-      title: 'Gpass',
+      title: kAppName,
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: appMessenger,
+      navigatorKey: appNavigator,
       theme: buildTheme(dark: false, accent: session.accent),
       darkTheme: buildTheme(dark: true, accent: session.accent),
       themeMode: session.themeMode,

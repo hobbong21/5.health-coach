@@ -9,6 +9,7 @@ import '../../widgets/common.dart';
 import '../../widgets/kit.dart';
 import '../shell/messenger_controller.dart';
 import 'care_views.dart';
+import 'guardian_view.dart';
 import 'home_chat.dart';
 import 'relations_view.dart';
 import 'services_view.dart';
@@ -57,12 +58,15 @@ class HomeView extends StatelessWidget {
               const Text('오늘의 가족 건강', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
             ]),
           ),
+          // CTA 순서(2026-12-11): 위험 알림 → 닥터 → 오늘 할 일 → 가족 지키기 → 가족 건강 → 내 정보.
+          const _AlertBanner(),
           HomeDoctorChat(consultant: consultant, family: family, shared: shared),
           _Today(today: today),
-          _MyHealth(health: health),
-          _Family(family: family),
+          const GuardianSummaryCard(),
           _FamilyHealth(members: shared, family: family),
+          _Family(family: family),
           _Sharing(family: family, sharing: sharing),
+          _MyHealth(health: health),
           _Emergency(health: health),
           const _Upcoming(),
         ]);
@@ -293,7 +297,60 @@ class _Today extends StatelessWidget {
           ),
         ]);
       }),
+      // 오늘 할 일: 주 행동 1개(파란 채움) + 보조 1개(글자 버튼). 시각 지난 약이 있으면 복약 체크가 주 행동.
+      Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Builder(builder: (context) {
+          final medsFirst = (meds['missed'] as num) > 0;
+          final medsButton = medsFirst
+              ? FilledButton.icon(onPressed: () => open(context, 'meds'), icon: const Icon(Icons.check_circle_outline, size: 18), label: const Text('복약 체크하기'))
+              : TextButton.icon(onPressed: () => open(context, 'meds'), icon: const Icon(Icons.check_circle_outline, size: 18), label: const Text('복약 체크하기'));
+          final bpButton = !medsFirst
+              ? FilledButton.icon(onPressed: () => _recordBp(context), icon: const Icon(Icons.favorite_border, size: 18), label: const Text('혈압 기록하기'))
+              : TextButton.icon(onPressed: () => _recordBp(context), icon: const Icon(Icons.favorite_border, size: 18), label: const Text('혈압 기록하기'));
+          return Row(children: medsFirst ? [Expanded(child: medsButton), const SizedBox(width: 8), Expanded(child: bpButton)] : [Expanded(child: bpButton), const SizedBox(width: 8), Expanded(child: medsButton)]);
+        }),
+      ),
     ]);
+  }
+
+  Future<void> _recordBp(BuildContext context) async {
+    final chats = context.read<MessengerController>();
+    if (await showVitalEntry(context, initial: 'bp') != null) chats.refreshDoctor();
+  }
+}
+
+/// 안 읽은 안심 케어 위험 알림이 있으면 홈 맨 위에 빨간 띠(누르면 위험 알림).
+class _AlertBanner extends StatelessWidget {
+  const _AlertBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final unread = context.select<MessengerController, int>((chats) => chats.monitorUnread);
+    if (unread == 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      child: Material(
+        color: const Color(0xFFE5484D),
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () {
+            GuardianView.tab = 'alerts';
+            context.read<MessengerController>().setView('guardian');
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(children: [
+              const Icon(Icons.warning_amber_rounded, color: Colors.white),
+              const SizedBox(width: 10),
+              Expanded(child: Text('가족 위험 알림 $unread건 · 지금 확인하세요', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
+              const Icon(Icons.chevron_right, color: Colors.white),
+            ]),
+          ),
+        ),
+      ),
+    );
   }
 }
 

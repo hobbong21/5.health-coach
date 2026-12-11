@@ -8,6 +8,9 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
     <!-- 신분증 촬영 · 증명서 QR 읽기 -->
+    <!-- 안심 케어: 보호자에게 최근 위치 1곳 보내기(앱을 켜 둔 동안) -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <!-- 주소록 동기화(읽기만) -->
@@ -30,7 +33,7 @@
     <uses-permission android:name="android.permission.health.READ_DISTANCE"/>
     <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED"/>
     <application
-        android:label="Gpass"
+        android:label="헬스케어커넥트"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

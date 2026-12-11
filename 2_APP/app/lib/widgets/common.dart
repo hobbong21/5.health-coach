@@ -131,9 +131,13 @@ class Section extends StatelessWidget {
 }
 
 class EmptyHint extends StatelessWidget {
-  const EmptyHint(this.text, {super.key, this.icon = Icons.inbox_outlined});
+  const EmptyHint(this.text, {super.key, this.icon = Icons.inbox_outlined, this.actionLabel, this.onAction});
   final String text;
   final IconData icon;
+
+  /// 빈 화면의 주 행동(파란 채움 버튼 1개). 행동으로 이끄는 동사로 쓴다(예: '첫 혈압 기록하기').
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -142,6 +146,10 @@ class EmptyHint extends StatelessWidget {
           Icon(icon, size: 36, color: context.gp.secondaryText),
           const SizedBox(height: 8),
           Text(text, textAlign: TextAlign.center, style: TextStyle(color: context.gp.secondaryText)),
+          if (actionLabel != null) ...[
+            const SizedBox(height: 14),
+            FilledButton(onPressed: onAction, child: Text(actionLabel!)),
+          ],
         ]),
       );
 }

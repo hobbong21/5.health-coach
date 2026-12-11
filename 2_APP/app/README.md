@@ -1,6 +1,6 @@
-# Gpass app (Flutter)
+# 헬스케어커넥트 app (Flutter)
 
-웹과 앱(Android·iOS)을 한 코드로 만드는 Gpass 화면입니다. 기존 `frontend/`(바닐라 웹)를 옮기는 중이며,
+웹과 앱(Android·iOS)을 한 코드로 만드는 헬스케어커넥트 화면입니다. 기존 `frontend/`(바닐라 웹)를 옮기는 중이며,
 서버(`backend/`)와 API는 그대로 씁니다. 다 옮길 때까지 예전 웹 화면도 `npm start`로 계속 쓸 수 있습니다.
 
 ## 실행
@@ -101,3 +101,16 @@ flutter test
 - 2단계 항목 화면: 결과 카드 · 그래프 · 목록. 위 '← 헬스케어'로 돌아감.
 - 3단계 입력: 결과 카드를 누르면 입력. 건강정보 · 건강 일지 · 활동은 `openEntryPage`로 전체 화면 양식(`entry: true`), 바이탈은 측정 카드를 누르면 그 항목 기록 창, 복약 · 진료 · 예약 · 가족력 · 검진은 기존 추가 창.
 - 건강 홈 · 닥터에서 특정 항목으로 열면 그 항목 화면이 바로 열리고, 하단 메뉴로 열면 카드 목록부터.
+
+## 안심 케어 (2026-12-11)
+
+- 월 5,500원 정액(30일, 자동 재결제 없음). 화면: ☰ › 안심 케어(`guardian_view.dart`), 건강 홈 카드.
+- 서버 `backend/src/pass/guardian.mjs`: 구독 · 대상자 동의 연결 · 위치(최근 1곳) · 위험 신호 알림(바이탈 · 워치 · SOS · 신호 없음 · 배터리).
+- 대상자 위치 보고 `core/location_report.dart`(geolocator): 앱을 켜 둔 동안 5분마다. 백그라운드 위치 · 푸시는 아직 없음.
+- 기준표와 QA는 `1_기획서/01_서비스_기획서.md` 12장.
+
+## 이름 · 메뉴 개편 (2026-12-11)
+
+- 앱 이름 `core/brand.dart`(kAppName · kAppSubtitle).
+- 하단 메뉴 홈 · 헬스케어 · ＋ 기록(`shell/quick_record.dart`) · 가족(`views/family_view.dart`) · 대화. 상단 🔔 알림(`views/alerts_view.dart`) · 설정.
+- `setView('guardian' | 'relations')`는 '가족' 탭의 해당 구역으로 연다.

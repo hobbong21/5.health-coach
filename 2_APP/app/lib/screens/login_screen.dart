@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/api.dart';
+import '../core/brand.dart';
 import '../core/config.dart';
 import '../core/session.dart';
 import '../core/theme.dart';
@@ -224,8 +225,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     const Center(child: HumanAidLogo(size: 112)),
                     const SizedBox(height: 20),
-                    const Text('Gpass', textAlign: TextAlign.center, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w600)),
+                    const Text(kAppName, textAlign: TextAlign.center, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 4),
+                    Text(kAppSubtitle, textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: context.cs.primary)),
+                    const SizedBox(height: 2),
                     Text('by 휴먼에이드 HumanAiD', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
                     const SizedBox(height: 10),
                     Text(config.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),

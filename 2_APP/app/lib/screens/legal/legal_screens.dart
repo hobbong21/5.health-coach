@@ -204,7 +204,7 @@ class _ConsentGateState extends State<ConsentGate> {
                 const SizedBox(height: 16),
                 const Text('약관 동의가 필요합니다', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
-                Text('Gpass는 건강 · 유전정보를 다루기 때문에 아래 동의를 받은 뒤 이용할 수 있습니다. 약관이 바뀌면 다시 여쭙니다.',
+                Text('헬스케어커넥트는 건강 · 유전정보를 다루기 때문에 아래 동의를 받은 뒤 이용할 수 있습니다. 약관이 바뀌면 다시 여쭙니다.',
                     textAlign: TextAlign.center, style: TextStyle(color: context.gp.secondaryText, height: 1.5)),
                 const SizedBox(height: 18),
                 ConsentChecklist(values: values, onChanged: (next) => setState(() => values = next)),

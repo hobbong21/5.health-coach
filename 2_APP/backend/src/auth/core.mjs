@@ -141,7 +141,7 @@ export function auth(request, response, next) {
   next();
 }
 
-// Errors carry both the Gpass shape (error.code/message) and the NestJS shape
+// Errors carry both the 헬스케어커넥트 shape (error.code/message) and the NestJS shape
 // (statusCode/message) so either client reads them.
 export function fail(response, status, code, message) {
   response.status(status).json({ statusCode: status, message, error: { code, message } });

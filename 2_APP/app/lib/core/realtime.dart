@@ -14,7 +14,7 @@ class RealtimeEvent {
   Map get map => data is Map ? data as Map : const {};
 }
 
-/// Socket.IO `/` 네임스페이스(Gpass 이벤트). 인증은 HTTP와 같은 Bearer 토큰.
+/// Socket.IO `/` 네임스페이스(헬스케어커넥트 이벤트). 인증은 HTTP와 같은 Bearer 토큰.
 class Realtime {
   Realtime(this.api);
 
@@ -32,6 +32,7 @@ class Realtime {
   static const _names = [
     'message:new', 'message:deleted', 'message:notify', 'conversation:new', 'conversation:read',
     'typing', 'relation:updated', 'group:updated', 'consultant:message', 'consultant:read',
+    'monitor:alert', 'monitor:invite', 'monitor:link', 'monitor:location',
     'call:incoming', 'call:accepted', 'call:signal', 'call:ended',
   ];
 

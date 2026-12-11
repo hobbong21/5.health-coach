@@ -157,55 +157,11 @@ class _VitalsTabState extends State<VitalsTab> {
   }
 
   Future<void> add(BuildContext context, [String? initial]) async {
-    final api = context.read<AppSession>().api;
-    var kind = initial ?? type;
-    var glucose = 'fasting';
-    final first = TextEditingController();
-    final second = TextEditingController();
-    final note = TextEditingController();
-    await _formDialog(
-      context,
-      title: '바이탈 기록',
-      body: (setState) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Wrap(spacing: 6, runSpacing: 6, children: [
-          for (final key in _vitalOrder) ChoiceChip(label: Text(_vitalLabels[key]!), selected: kind == key, onSelected: (_) => setState(() => kind = key)),
-        ]),
-        const SizedBox(height: 14),
-        if (kind == 'bp')
-          Row(children: [
-            Expanded(child: LabeledField(label: '수축기(위)', controller: first, keyboardType: TextInputType.number, hint: '예: 120')),
-            const SizedBox(width: 10),
-            Expanded(child: LabeledField(label: '이완기(아래)', controller: second, keyboardType: TextInputType.number, hint: '예: 80')),
-          ])
-        else
-          LabeledField(
-            label: '${_vitalLabels[kind]} (${const {'pulse': '회/분', 'temp': '℃', 'glucose': 'mg/dL', 'weight': 'kg'}[kind]})',
-            controller: first,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          ),
-        if (kind == 'glucose')
-          Wrap(spacing: 6, children: [
-            for (final entry in _glucoseContexts.entries)
-              ChoiceChip(label: Text(entry.value), selected: glucose == entry.key, onSelected: (_) => setState(() => glucose = entry.key)),
-          ]),
-        const SizedBox(height: 8),
-        LabeledField(label: '메모 (선택)', controller: note, maxLength: 200),
-      ]),
-      onSave: () async {
-        final body = kind == 'bp'
-            ? {'type': kind, 'systolic': _num(first.text), 'diastolic': _num(second.text)}
-            : {'type': kind, 'value': _num(first.text), if (kind == 'glucose') 'context': glucose};
-        Map? saved;
-        final ok = await attempt(context, () async => saved = await api.post('/care/vitals', {...body, if (note.text.trim().isNotEmpty) 'note': note.text.trim()}) as Map);
-        if (ok && context.mounted) {
-          final vital = saved!['vital'] as Map;
-          toast(context, '${_vitalLabels[kind]} ${vitalValue(vital)} 저장 · ${(vital['assessment'] as Map)['label']}');
-          setState(() => type = kind);
-          loader.currentState?.reload();
-        }
-        return ok;
-      },
-    );
+    final saved = await showVitalEntry(context, initial: initial ?? type);
+    if (saved != null && mounted) {
+      setState(() => type = saved);
+      loader.currentState?.reload();
+    }
   }
 
   @override
@@ -1211,4 +1167,58 @@ class ScreeningsTab extends StatelessWidget {
       },
     );
   }
+}
+
+/// 바이탈 기록 창(헬스케어 · ＋ 기록 버튼에서 같이 씀). 저장하면 그 종류를, 취소하면 null.
+Future<String?> showVitalEntry(BuildContext context, {String initial = 'bp'}) async {
+  String? savedKind;
+  final api = context.read<AppSession>().api;
+  var kind = initial;
+  var glucose = 'fasting';
+  final first = TextEditingController();
+  final second = TextEditingController();
+  final note = TextEditingController();
+  await _formDialog(
+    context,
+    title: '바이탈 기록',
+    body: (setState) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Wrap(spacing: 6, runSpacing: 6, children: [
+        for (final key in _vitalOrder) ChoiceChip(label: Text(_vitalLabels[key]!), selected: kind == key, onSelected: (_) => setState(() => kind = key)),
+      ]),
+      const SizedBox(height: 14),
+      if (kind == 'bp')
+        Row(children: [
+          Expanded(child: LabeledField(label: '수축기(위)', controller: first, keyboardType: TextInputType.number, hint: '예: 120')),
+          const SizedBox(width: 10),
+          Expanded(child: LabeledField(label: '이완기(아래)', controller: second, keyboardType: TextInputType.number, hint: '예: 80')),
+        ])
+      else
+        LabeledField(
+          label: '${_vitalLabels[kind]} (${const {'pulse': '회/분', 'temp': '℃', 'glucose': 'mg/dL', 'weight': 'kg'}[kind]})',
+          controller: first,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        ),
+      if (kind == 'glucose')
+        Wrap(spacing: 6, children: [
+          for (final entry in _glucoseContexts.entries)
+            ChoiceChip(label: Text(entry.value), selected: glucose == entry.key, onSelected: (_) => setState(() => glucose = entry.key)),
+        ]),
+      const SizedBox(height: 8),
+      LabeledField(label: '메모 (선택)', controller: note, maxLength: 200),
+    ]),
+    onSave: () async {
+      final body = kind == 'bp'
+          ? {'type': kind, 'systolic': _num(first.text), 'diastolic': _num(second.text)}
+          : {'type': kind, 'value': _num(first.text), if (kind == 'glucose') 'context': glucose};
+      Map? saved;
+      final ok = await attempt(context, () async => saved = await api.post('/care/vitals', {...body, if (note.text.trim().isNotEmpty) 'note': note.text.trim()}) as Map);
+      if (ok && context.mounted) {
+        final vital = saved!['vital'] as Map;
+        toast(context, '${_vitalLabels[kind]} ${vitalValue(vital)} 저장 · ${(vital['assessment'] as Map)['label']}');
+        savedKind = kind;
+      }
+      return ok;
+    },
+  );
+  return savedKind;
 }

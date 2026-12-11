@@ -142,7 +142,7 @@ class _ActivityTabState extends State<ActivityTab> {
                     style: TextStyle(height: 1.5, color: context.gp.secondaryText)),
                 FormFooter(actions: [SaveButton(syncing ? '가져오는 중…' : '${DeviceHealth.label}에서 가져오기', onPressed: syncing ? null : sync)]),
               ] else
-                Text('웹에서는 휴대폰 건강 데이터를 읽을 수 없습니다. Gpass 앱에서 연결하거나 아래에 직접 적어 주세요.',
+                Text('웹에서는 휴대폰 건강 데이터를 읽을 수 없습니다. 헬스케어커넥트 앱에서 연결하거나 아래에 직접 적어 주세요.',
                     style: TextStyle(height: 1.5, color: context.gp.secondaryText)),
             ]),
             Section(title: '직접 입력', children: [
@@ -349,7 +349,7 @@ class _WearableSection extends StatelessWidget {
       trailing: CountChip(devices.isEmpty ? '${data['samples']}건' : devices.join(', ')),
       children: [
         if (days.isEmpty)
-          const EmptyHint('아직 스마트워치 기록이 없습니다. Gpass 앱에서 휴대폰 건강 데이터를 가져오면 심박 · 수면 단계 등이 여기에 쌓입니다.', icon: Icons.watch_outlined)
+          const EmptyHint('아직 스마트워치 기록이 없습니다. 헬스케어커넥트 앱에서 휴대폰 건강 데이터를 가져오면 심박 · 수면 단계 등이 여기에 쌓입니다.', icon: Icons.watch_outlined)
         else ...[
           _WearableCharts(days: days),
           const SizedBox(height: 12),
@@ -374,7 +374,7 @@ class _WearableSection extends StatelessWidget {
             note: data['lastSyncAt'] == null ? null : '마지막으로 받은 때: ${'${data['lastSyncAt']}'.substring(0, 16).replaceFirst('T', ' ')} (UTC)',
             actions: [
               QuietButton('기록 모두 지우기', onPressed: () async {
-                if (await confirm(context, '스마트워치 기록 지우기', 'Gpass에 받아 둔 스마트워치 기록을 모두 지울까요? 휴대폰의 원래 기록은 그대로 남습니다.', action: '지우기', danger: true) &&
+                if (await confirm(context, '스마트워치 기록 지우기', '헬스케어커넥트에 받아 둔 스마트워치 기록을 모두 지울까요? 휴대폰의 원래 기록은 그대로 남습니다.', action: '지우기', danger: true) &&
                     context.mounted &&
                     await attempt(context, () => context.read<AppSession>().api.delete('/care/wearable'))) {
                   onCleared();
