@@ -25,6 +25,21 @@ class MessengerController extends ChangeNotifier {
       realtime.on('monitor:location').listen((_) => _bumpMonitor()),
       realtime.on('monitor:link').listen((_) => _bumpMonitor()),
       realtime.on('monitor:invite').listen((event) => _onMonitorInvite(event.map)),
+      // 2026-12-12: 알림 확인 표시 · 안부 체크(대상자) · 오늘의 가족 요약 · 함께 지키기 초대
+      realtime.on('monitor:ack').listen((_) => _bumpMonitor()),
+      realtime.on('monitor:checkin-answer').listen((_) => _bumpMonitor()),
+      realtime.on('monitor:checkin').listen((event) {
+        _bumpMonitor();
+        onMonitorCheckin?.call(event.map);
+      }),
+      realtime.on('monitor:digest').listen((event) {
+        _bumpMonitor();
+        onMonitorDigest?.call(event.map);
+      }),
+      realtime.on('monitor:family').listen((event) {
+        _bumpMonitor();
+        onMonitorFamily?.call(event.map);
+      }),
     ]);
     refresh();
     refreshDoctor();
@@ -41,6 +56,9 @@ class MessengerController extends ChangeNotifier {
   /// 위험 알림 · 모니터링 요청이 실시간으로 왔을 때(셸이 화면 위 알림을 띄운다).
   void Function(Map alert)? onMonitorAlert;
   void Function(Map invite)? onMonitorInvite;
+  void Function(Map checkin)? onMonitorCheckin;
+  void Function(Map digest)? onMonitorDigest;
+  void Function(Map change)? onMonitorFamily;
 
   Future<void> refreshMonitor() async {
     try {

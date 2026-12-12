@@ -61,6 +61,22 @@ class MessengerShell extends StatelessWidget {
               });
             }
           };
+          // 안부 체크(대상자): 어느 화면에 있든 바로 답할 수 있게 '나를 지켜보는 사람' 탭으로.
+          chats.onMonitorCheckin = (checkin) => showAppNotice('안부 체크 ${checkin['slot']}: 괜찮으세요? 눌러서 답해 주세요', actionLabel: '답하기', onAction: () {
+                GuardianView.tab = 'me';
+                chats.setView('guardian');
+              });
+          chats.onMonitorDigest = (digest) => showAppNotice('${digest['title']} 요약이 도착했습니다', actionLabel: '보기', onAction: () {
+                GuardianView.tab = 'watch';
+                chats.setView('guardian');
+              });
+          chats.onMonitorFamily = (change) {
+            if (change['status'] != 'pending') return;
+            showAppNotice('${change['ownerName']}님이 안심 케어를 함께 지키자고 초대했습니다', actionLabel: '보기', onAction: () {
+              GuardianView.tab = 'watch';
+              chats.setView('guardian');
+            });
+          };
           chats.onMonitorInvite = (invite) => showAppNotice('${invite['watcherName']}님이 안심 케어 모니터링을 요청했습니다', actionLabel: '보기', onAction: () {
                 GuardianView.tab = 'me';
                 chats.setView('guardian');

@@ -13,16 +13,21 @@ import 'messenger_controller.dart';
 /// 고객센터·야간 모드·로그아웃은 설정 안으로 옮겼다(2026-12-10 소유자 결정).
 /// 2026-12-11 CTA 개선(소유자 결정): 하단 메뉴는 홈 · 헬스케어 · ＋ 기록 · 가족 · 대화, 상단은 🔔 알림 · 설정.
 /// 자주 안 쓰는 화면(신분 · 증명서, 공지, 결제 등)은 ☰ 메뉴로.
+/// 2026-12-12 범위 정리(경쟁력 향상 제안 07 · P10): 첫 검증(부모 지키기)과 관계가 적은 화면은 '더보기' 아래로 내렸다.
 const menuViews = <(String, String, IconData)>[
   ('guardian', '안심 케어 (가족 지키기)', Icons.shield_outlined),
   ('relations', '관계 네트워크', Icons.hub_outlined),
-  ('myid', '내 신분 카드 · 증명서', Icons.badge_outlined),
   ('contacts', '연락처', Icons.person_outline),
-  ('saved', '저장 항목', Icons.bookmark_border),
-  ('feed', '소식', Icons.article_outlined),
-  ('points', '포인트 · 신뢰 정원', Icons.spa_outlined),
   ('notices', '공지', Icons.campaign_outlined),
   ('payments', '결제 · 구독', Icons.credit_card_outlined),
+];
+
+/// ☰ 메뉴 '더보기'(자주 쓰지 않는 화면).
+const moreMenuViews = <(String, String, IconData)>[
+  ('saved', '저장 항목', Icons.bookmark_border),
+  ('myid', '내 신분 카드 · 증명서', Icons.badge_outlined),
+  ('feed', '소식', Icons.article_outlined),
+  ('points', '포인트 · 신뢰 정원', Icons.spa_outlined),
 ];
 
 /// 상단 메뉴바: 🔔 알림(닥터 메시지 + 안심 케어 위험 알림) · 설정.
@@ -178,6 +183,18 @@ class MainMenuButton extends StatelessWidget {
             onPressed: () => chats.setView(key),
             child: Text(label),
           ),
+        SubmenuButton(
+          leadingIcon: const Icon(Icons.more_horiz, size: 21),
+          menuChildren: [
+            for (final (key, label, icon) in moreMenuViews)
+              MenuItemButton(
+                leadingIcon: Icon(icon, size: 21, color: chats.view == key ? context.cs.primary : null),
+                onPressed: () => chats.setView(key),
+                child: Text(label),
+              ),
+          ],
+          child: const Text('더보기'),
+        ),
         const Divider(height: 12),
         const Padding(padding: EdgeInsets.fromLTRB(14, 2, 14, 6), child: HumanAidMark(size: 20)),
       ],

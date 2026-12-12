@@ -5,7 +5,9 @@ import { database } from "../db/database.mjs";
 import { auth, invalid, nowIso } from "../auth/core.mjs";
 
 // 2026-12-11.2: 개인정보처리방침 · 민감정보 동의에 유전체 결과 보관, 백업 14일, 내 데이터 내려받기 · 탈퇴 절차를 더함(다시 동의 받음)
-export const LEGAL_VERSIONS = { terms: "2026-12-11", privacy: "2026-12-11.2", sensitive: "2026-12-11.2", age14: "2026-12-11" };
+// 2026-12-12: 약관에 안심 케어 연간 결제 · 14일 체험 · 함께 지키기(공동 보호자) · 안부 체크를, 개인정보처리방침에 보호자에게 가는
+//   전화번호 · 안부 체크 답 · 오늘의 가족 요약을 더함(약관 · 개인정보처리방침 다시 동의 받음)
+export const LEGAL_VERSIONS = { terms: "2026-12-12", privacy: "2026-12-12", sensitive: "2026-12-11.2", age14: "2026-12-11" };
 export const REQUIRED_CONSENTS = ["terms", "privacy", "sensitive", "age14"];
 
 const upsert = database.prepare(`INSERT INTO user_consents(user_id, kind, version, agreed, updated_at) VALUES (?, ?, ?, ?, ?)

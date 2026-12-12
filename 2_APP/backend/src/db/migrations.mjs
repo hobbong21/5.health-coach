@@ -112,6 +112,70 @@ export const MIGRATIONS = [
       CREATE INDEX IF NOT EXISTS genome_shares_viewer_idx ON genome_shares(viewer_user_id);
     `),
   },
+  {
+    id: 4,
+    name: "안심 케어 확장(알림 뒤 조치 · 형제자매 함께 지키기 · 안부 체크 · 오늘의 가족 요약 · 연장 안내 · 체험)",
+    up: (db) => {
+      // 알림 뒤 조치: 같은 사건(event_id)을 받은 보호자 중 한 명이 '확인했어요'를 누르면 모두에게 표시. 다른 보호자에게 넘기기.
+      if (!hasColumn(db, "monitor_alerts", "event_id")) db.exec("ALTER TABLE monitor_alerts ADD COLUMN event_id TEXT");
+      if (!hasColumn(db, "monitor_alerts", "ack_by")) db.exec("ALTER TABLE monitor_alerts ADD COLUMN ack_by TEXT");
+      if (!hasColumn(db, "monitor_alerts", "ack_at")) db.exec("ALTER TABLE monitor_alerts ADD COLUMN ack_at TEXT");
+      if (!hasColumn(db, "monitor_alerts", "handoff_from")) db.exec("ALTER TABLE monitor_alerts ADD COLUMN handoff_from TEXT");
+      db.exec("CREATE INDEX IF NOT EXISTS monitor_alerts_event_idx ON monitor_alerts(event_id)");
+      // 안부 체크: 보호자가 시각을 정하고, 대상자가 켜고 끈다(share_checkin).
+      if (!hasColumn(db, "monitor_links", "share_checkin")) db.exec("ALTER TABLE monitor_links ADD COLUMN share_checkin INTEGER NOT NULL DEFAULT 1");
+      if (!hasColumn(db, "monitor_links", "checkin_times")) db.exec("ALTER TABLE monitor_links ADD COLUMN checkin_times TEXT");
+      if (!hasColumn(db, "monitor_links", "checkin_timeout_min")) db.exec("ALTER TABLE monitor_links ADD COLUMN checkin_timeout_min INTEGER NOT NULL DEFAULT 60");
+      // 구독: 연장 안내(정기결제 빌링키 연동 전까지는 안내만) · 무료 체험 사용 기록
+      if (!hasColumn(db, "subscriptions", "auto_renew")) db.exec("ALTER TABLE subscriptions ADD COLUMN auto_renew INTEGER NOT NULL DEFAULT 1");
+      if (!hasColumn(db, "subscriptions", "renew_notice_for")) db.exec("ALTER TABLE subscriptions ADD COLUMN renew_notice_for TEXT");
+      if (!hasColumn(db, "subscriptions", "trial_used_at")) db.exec("ALTER TABLE subscriptions ADD COLUMN trial_used_at TEXT");
+      db.exec(`
+        -- 형제자매 함께 지키기: 구독자(owner)가 가족을 공동 보호자로 초대. 공동 보호자는 구독 혜택을 함께 쓰고, 돌아가며 연장 결제할 수 있다.
+        CREATE TABLE IF NOT EXISTS subscription_members (
+          owner_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          status TEXT NOT NULL CHECK (status IN ('pending', 'active')),
+          created_at TEXT NOT NULL,
+          responded_at TEXT,
+          PRIMARY KEY (owner_id, user_id)
+        );
+        CREATE INDEX IF NOT EXISTS subscription_members_user_idx ON subscription_members(user_id, status);
+
+        -- 안부 체크 1회(대상자 · 날짜 · 시각마다 1건). answer: ok = 괜찮아요, help = 도움이 필요해요. 답이 없으면 missed_at.
+        CREATE TABLE IF NOT EXISTS monitor_checkins (
+          id TEXT PRIMARY KEY,
+          member_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          date TEXT NOT NULL,
+          slot TEXT NOT NULL,
+          channel TEXT NOT NULL DEFAULT 'app',
+          created_at TEXT NOT NULL,
+          answered_at TEXT,
+          answer TEXT CHECK (answer IN ('ok', 'help')),
+          missed_at TEXT,
+          UNIQUE (member_id, date, slot)
+        );
+        CREATE INDEX IF NOT EXISTS monitor_checkins_open_idx ON monitor_checkins(answered_at, missed_at);
+
+        -- 보호자 설정: 매일 '오늘의 가족' 요약 시각
+        CREATE TABLE IF NOT EXISTS guardian_settings (
+          user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+          digest_enabled INTEGER NOT NULL DEFAULT 1,
+          digest_time TEXT NOT NULL DEFAULT '20:00',
+          last_digest_date TEXT
+        );
+        -- 보낸 요약(하루 1건)
+        CREATE TABLE IF NOT EXISTS guardian_digests (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          date TEXT NOT NULL,
+          body TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          UNIQUE (user_id, date)
+        );
+      `);
+    },
+  },
 ];
 
 export function backupDir(databasePath) {

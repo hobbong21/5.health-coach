@@ -24,6 +24,7 @@ import { createPassServicesRouter } from "./pass/services.mjs";
 import { createCareRouter } from "./pass/care.mjs";
 import { createCoachRouter, startBriefingScheduler } from "./pass/coach.mjs";
 import { createGuardianRouter, setGuardianIo, startInactivityChecker } from "./pass/guardian.mjs";
+import { createDailyRouter, setDailyIo, startDailyScheduler } from "./pass/guardian-daily.mjs";
 import { graph } from "./graph/index.mjs";
 
 // The UI lives in ../../frontend: dist/ after `npm run build`, otherwise src/ as-is.
@@ -103,6 +104,10 @@ const stopBriefings = startBriefingScheduler(io);
 setGuardianIo(io);
 app.use("/api", createGuardianRouter());
 const stopInactivity = startInactivityChecker();
+// 안심 케어 매일 기능: 안부 체크(정한 시각 · 답 없음 알림), 오늘의 가족 요약, 연장 안내(1분마다 점검)
+setDailyIo(io);
+app.use("/api", createDailyRouter());
+const stopDaily = startDailyScheduler();
 // 유전체 결과 저장 · 가족 공유, 회원 탈퇴 · 내 데이터 내려받기 · DB 상태(운영)
 app.use("/api", createGenomeRouter());
 app.use("/api", createAccountRouter({ io }));
@@ -178,6 +183,7 @@ function shutdown() {
   shuttingDown = true;
   stopBriefings();
   stopInactivity();
+  stopDaily();
   stopMaintenance();
   io.close();
   httpServer.close(async () => {

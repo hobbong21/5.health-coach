@@ -12,20 +12,29 @@ import { database } from "../db/database.mjs";
 import { auth, fail, invalid, nowIso, rateLimit } from "../auth/core.mjs";
 import { latestVitals } from "./care.mjs";
 
+// 2026-12-12 경쟁력 향상 제안(07) 반영: 가치 제안 문구, 연간 결제 · 14일 체험, 형제자매 함께 지키기(공동 보호자 3명),
+// 알림 뒤 조치(확인 · 넘기기), 안부 체크, 매일 '오늘의 가족' 요약.
 export const PLAN = {
   id: "monitor_monthly",
   name: "안심 케어",
+  tagline: "어떤 폰이든, 워치가 없어도. 위험 신호가 오면 형제자매가 함께 알고 바로 조치합니다.",
   price: 5500,
   periodDays: 30,
+  yearly: { id: "monitor_yearly", price: 55000, periodDays: 365 },
+  trialDays: 14,
   maxMembers: 5,
+  maxCoGuardians: 3,
   features: [
-    "대상자의 최근 위치와 움직임 확인",
-    "건강 기록 · 스마트워치 수치의 위험 신호 즉시 알림",
-    "긴급 도움 요청(SOS) · 낙상 신호 알림",
-    "정한 시간 동안 움직임 · 신호가 없으면 알림",
-    "기기 배터리 부족 알림",
+    "위험 신호(혈압 위기 · 저혈당 · 산소포화도 · SOS · 신호 없음) 즉시 알림",
+    "알림을 받으면 바로 전화 · '확인했어요' · 다른 가족에게 넘기기 · 119",
+    "정한 시각에 부모님께 안부 체크, 답이 없으면 알림",
+    "매일 저녁 '오늘의 가족' 요약(복약 · 혈압 · 걸음 · 안부)",
+    "형제자매 최대 3명이 함께 지키고 돌아가며 결제",
+    "아이폰 · 갤럭시 섞인 가족도, 워치가 없어도 사용",
   ],
+  promise: "감시가 아니라 안심입니다. 부모님이 공유 항목을 직접 고르고, 언제든 끄거나 연결을 끊을 수 있습니다.",
 };
+const PERIOD_DAYS = { monitor_monthly: PLAN.periodDays, monitor_yearly: PLAN.yearly.periodDays };
 const REASONS = { parent: "부모님", child: "자녀", condition: "위험 질환", other: "기타" };
 const DAY = 86_400_000;
 
@@ -37,48 +46,93 @@ export function setGuardianIo(server) {
 
 // ---------- 구독 ----------
 const subscriptionRow = (userId) => database.prepare("SELECT * FROM subscriptions WHERE user_id = ?").get(userId);
+const ownActive = (row, now = Date.now()) => Boolean(row && Date.parse(row.current_period_end) > now);
+/** 내가 공동 보호자로 들어가 있고 구독이 살아 있는 구독자(owner) id. */
+function sharedOwnerOf(userId, now = Date.now()) {
+  const rows = database.prepare("SELECT owner_id FROM subscription_members WHERE user_id = ? AND status = 'active'").all(userId);
+  return rows.map(({ owner_id: ownerId }) => ownerId).find((ownerId) => ownActive(subscriptionRow(ownerId), now)) ?? null;
+}
 export function subscriptionOf(userId) {
   const row = subscriptionRow(userId);
-  if (!row) return { active: false, plan: PLAN.id };
-  const active = Date.parse(row.current_period_end) > Date.now();
-  return {
-    active, plan: row.plan, status: row.status, startedAt: row.started_at, currentPeriodEnd: row.current_period_end,
-    cancelAtPeriodEnd: row.cancel_at_period_end === 1, lastPaymentId: row.last_payment_id,
-  };
+  const base = row ? {
+    plan: row.plan, status: row.status, startedAt: row.started_at, currentPeriodEnd: row.current_period_end,
+    cancelAtPeriodEnd: row.cancel_at_period_end === 1, lastPaymentId: row.last_payment_id, autoRenew: row.auto_renew === 1,
+    trial: row.plan === "monitor_trial", trialUsed: Boolean(row.trial_used_at),
+  } : { plan: PLAN.id, trialUsed: false };
+  if (ownActive(row)) return { ...base, active: true, role: "owner" };
+  const owner = sharedOwnerOf(userId);
+  if (owner) {
+    const shared = subscriptionRow(owner);
+    return { ...base, active: true, role: "co_guardian", ownerId: owner, ownerName: userName(owner), currentPeriodEnd: shared.current_period_end, plan: shared.plan };
+  }
+  return { ...base, active: false };
 }
-const isActive = (userId) => subscriptionOf(userId).active;
+export const isActive = (userId) => subscriptionOf(userId).active;
 
-/** 결제 확인 후 호출: 남은 기간이 있으면 그 끝에서 30일, 없으면 지금부터 30일. */
-export function activateSubscription(userId, paymentId) {
-  const row = subscriptionRow(userId);
+/**
+ * 결제 확인 후 호출. 공동 보호자가 결제하면(자기 구독이 없을 때) 함께 쓰는 구독자의 기간을 늘린다(돌아가며 결제).
+ * 남은 기간이 있으면 그 끝에서, 없으면 지금부터 품목 기간(30일 · 365일)만큼.
+ */
+export function activateSubscription(payerId, paymentId, itemType = PLAN.id) {
   const now = Date.now();
-  const base = row && Date.parse(row.current_period_end) > now ? Date.parse(row.current_period_end) : now;
-  const end = new Date(base + PLAN.periodDays * DAY).toISOString();
+  const target = ownActive(subscriptionRow(payerId), now) ? payerId : sharedOwnerOf(payerId, now) ?? payerId;
+  const row = subscriptionRow(target);
+  const base = ownActive(row, now) ? Date.parse(row.current_period_end) : now;
+  const end = new Date(base + (PERIOD_DAYS[itemType] ?? PLAN.periodDays) * DAY).toISOString();
   database.prepare(`INSERT INTO subscriptions(user_id, plan, status, started_at, current_period_end, cancel_at_period_end, last_payment_id, updated_at)
     VALUES (?, ?, 'active', ?, ?, 0, ?, ?)
-    ON CONFLICT(user_id) DO UPDATE SET status = 'active', current_period_end = excluded.current_period_end, cancel_at_period_end = 0,
-      last_payment_id = excluded.last_payment_id, updated_at = excluded.updated_at`)
-    .run(userId, PLAN.id, nowIso(), end, paymentId, nowIso());
+    ON CONFLICT(user_id) DO UPDATE SET plan = excluded.plan, status = 'active', current_period_end = excluded.current_period_end, cancel_at_period_end = 0,
+      last_payment_id = excluded.last_payment_id, renew_notice_for = NULL, updated_at = excluded.updated_at`)
+    .run(target, itemType, nowIso(), end, paymentId, nowIso());
+  return subscriptionOf(payerId);
+}
+
+/** 14일 무료 체험: 구독 · 체험한 적이 없는 사람만 한 번. */
+function startTrial(userId) {
+  if (subscriptionRow(userId)) return null;
+  const now = nowIso();
+  database.prepare(`INSERT INTO subscriptions(user_id, plan, status, started_at, current_period_end, cancel_at_period_end, trial_used_at, updated_at)
+    VALUES (?, 'monitor_trial', 'active', ?, ?, 0, ?, ?)`).run(userId, now, new Date(Date.now() + PLAN.trialDays * DAY).toISOString(), now, now);
   return subscriptionOf(userId);
+}
+
+/** 공동 보호자 묶음(구독자 + 함께 지키는 가족). */
+function familyOf(ownerId) {
+  const members = database.prepare("SELECT * FROM subscription_members WHERE owner_id = ? ORDER BY created_at").all(ownerId)
+    .map((row) => ({ userId: row.user_id, name: userName(row.user_id), status: row.status, createdAt: row.created_at }));
+  const payers = [ownerId, ...members.filter((member) => member.status === "active").map((member) => member.userId)];
+  const contributions = database.prepare(`SELECT user_id, amount, item_type, updated_at FROM payments
+    WHERE status = 'paid' AND item_type IN ('monitor_monthly', 'monitor_yearly') AND user_id IN (${payers.map(() => "?").join(",")})
+    ORDER BY updated_at DESC LIMIT 24`).all(...payers)
+    .map((row) => ({ userId: row.user_id, name: userName(row.user_id), amount: row.amount, itemType: row.item_type, paidAt: row.updated_at }));
+  const people = payers.length;
+  return {
+    ownerId, ownerName: userName(ownerId), members, contributions,
+    split: { people, monthlyEach: Math.ceil(PLAN.price / people / 10) * 10 },
+  };
 }
 
 // ---------- 연결 ----------
 const related = database.prepare(`SELECT 1 FROM relations WHERE status = 'confirmed'
   AND ((from_user_id = ? AND to_user_id = ?) OR (from_user_id = ? AND to_user_id = ?)) LIMIT 1`);
 const isRelated = (a, b) => Boolean(related.get(a, b, b, a));
-const userName = (id) => database.prepare("SELECT display_name FROM users WHERE id = ?").get(id)?.display_name ?? "알 수 없음";
+export const userName = (id) => database.prepare("SELECT display_name FROM users WHERE id = ?").get(id)?.display_name ?? "알 수 없음";
 const linkOut = (row) => ({
   id: row.id, watcherId: row.watcher_id, memberId: row.member_id, status: row.status, reason: row.reason, reasonLabel: REASONS[row.reason],
-  condition: row.condition, share: { location: row.share_location === 1, health: row.share_health === 1, alerts: row.share_alerts === 1 },
-  inactivityHours: row.inactivity_hours, createdAt: row.created_at, respondedAt: row.responded_at,
+  condition: row.condition,
+  share: { location: row.share_location === 1, health: row.share_health === 1, alerts: row.share_alerts === 1, checkin: row.share_checkin === 1 },
+  inactivityHours: row.inactivity_hours,
+  checkin: { times: checkinTimes(row), timeoutMinutes: row.checkin_timeout_min },
+  createdAt: row.created_at, respondedAt: row.responded_at,
 });
-const activeLinksOfMember = (memberId) => database.prepare("SELECT * FROM monitor_links WHERE member_id = ? AND status = 'active'").all(memberId);
+const checkinTimes = (row) => { try { return JSON.parse(row.checkin_times ?? "[]"); } catch { return []; } };
+export const activeLinksOfMember = (memberId) => database.prepare("SELECT * FROM monitor_links WHERE member_id = ? AND status = 'active'").all(memberId);
 
 function shareOf(input, fallback) {
   if (input === undefined) return fallback;
   if (!input || typeof input !== "object") return null;
   const out = { ...fallback };
-  for (const key of ["location", "health", "alerts"]) {
+  for (const key of ["location", "health", "alerts", "checkin"]) {
     if (input[key] === undefined) continue;
     if (typeof input[key] !== "boolean") return null;
     out[key] = input[key];
@@ -88,10 +142,21 @@ function shareOf(input, fallback) {
 
 // ---------- 알림 ----------
 const recentAlert = database.prepare("SELECT 1 FROM monitor_alerts WHERE watcher_id = ? AND member_id = ? AND kind = ? AND created_at >= ? LIMIT 1");
-const alertOut = (row) => ({
-  id: row.id, memberId: row.member_id, memberName: userName(row.member_id), kind: row.kind, level: row.level,
+export const alertOut = (row) => ({
+  id: row.id, eventId: row.event_id ?? row.id, memberId: row.member_id, memberName: userName(row.member_id), kind: row.kind, level: row.level,
   title: row.title, body: row.body, data: row.data ? JSON.parse(row.data) : null, createdAt: row.created_at, readAt: row.read_at,
+  ackAt: row.ack_at ?? null, ackBy: row.ack_by ?? null, ackByName: row.ack_by ? userName(row.ack_by) : null,
+  handoffFrom: row.handoff_from ?? null, handoffFromName: row.handoff_from ? userName(row.handoff_from) : null,
 });
+const insertAlert = database.prepare(`INSERT INTO monitor_alerts(id, event_id, watcher_id, member_id, kind, level, title, body, data, created_at, handoff_from)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`);
+/** 보호자 한 명에게 알림 1건을 저장하고 실시간으로 보낸다. */
+export function deliverAlert(watcherId, memberId, { eventId = randomUUID(), kind, level, title, body, data = null, handoffFrom = null }) {
+  const row = insertAlert.get(randomUUID(), eventId, watcherId, memberId, kind, level, title, body, data ? JSON.stringify(data) : null, nowIso(), handoffFrom);
+  const alert = alertOut(row);
+  io?.to(`user:${watcherId}`).emit("monitor:alert", alert);
+  return alert;
+}
 
 /**
  * 대상자에게서 생긴 위험 신호를, 알림 공유를 켠 활성 연결 중 구독이 살아 있는 보호자에게 보낸다.
@@ -99,15 +164,11 @@ const alertOut = (row) => ({
  */
 export function raiseAlert(memberId, { kind, level, title, body, data = null, dedupeHours = 6 }) {
   const sent = [];
+  const eventId = randomUUID();
   for (const link of activeLinksOfMember(memberId)) {
     if (link.share_alerts !== 1 || !isActive(link.watcher_id)) continue;
     if (dedupeHours > 0 && recentAlert.get(link.watcher_id, memberId, kind, new Date(Date.now() - dedupeHours * 3_600_000).toISOString())) continue;
-    const row = database.prepare(`INSERT INTO monitor_alerts(id, watcher_id, member_id, kind, level, title, body, data, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`)
-      .get(randomUUID(), link.watcher_id, memberId, kind, level, title, body, data ? JSON.stringify(data) : null, nowIso());
-    const alert = alertOut(row);
-    io?.to(`user:${link.watcher_id}`).emit("monitor:alert", alert);
-    sent.push(alert);
+    sent.push(deliverAlert(link.watcher_id, memberId, { eventId, kind, level, title, body, data }));
   }
   return sent;
 }
@@ -162,13 +223,12 @@ export function checkInactivity(now = Date.now()) {
     const hours = (now - Date.parse(link.last_seen_at)) / 3_600_000;
     if (hours < link.inactivity_hours) continue;
     const name = userName(link.member_id);
-    const row = database.prepare(`INSERT INTO monitor_alerts(id, watcher_id, member_id, kind, level, title, body, data, created_at)
-      VALUES (?, ?, ?, 'inactivity', 'warning', ?, ?, ?, ?) RETURNING *`).get(
-      randomUUID(), link.watcher_id, link.member_id, `${name}님 신호 없음`,
-      `${Math.floor(hours)}시간 동안 위치 · 움직임 · 기기 신호가 없습니다(기준 ${link.inactivity_hours}시간). 연락해 안부를 확인하세요.`,
-      JSON.stringify({ lastSeenAt: link.last_seen_at }), nowIso());
+    deliverAlert(link.watcher_id, link.member_id, {
+      kind: "inactivity", level: "warning", title: `${name}님 신호 없음`,
+      body: `${Math.floor(hours)}시간 동안 위치 · 움직임 · 기기 신호가 없습니다(기준 ${link.inactivity_hours}시간). 연락해 안부를 확인하세요.`,
+      data: { lastSeenAt: link.last_seen_at },
+    });
     database.prepare("UPDATE monitor_links SET inactivity_alerted_at = ? WHERE id = ?").run(nowIso(), link.id);
-    io?.to(`user:${link.watcher_id}`).emit("monitor:alert", alertOut(row));
     raised += 1;
   }
   return raised;
@@ -181,11 +241,41 @@ export function startInactivityChecker() {
   return () => clearInterval(timer);
 }
 
+// ---------- 연장 안내(정기결제 빌링키 연동 전) ----------
+// 연장 안내를 켠 구독(체험 포함)이 3일 안에 끝나면 구독자와 공동 보호자에게 한 번 알린다.
+export function checkRenewals(now = Date.now()) {
+  const soon = new Date(now + 3 * DAY).toISOString();
+  const rows = database.prepare(`SELECT * FROM subscriptions WHERE auto_renew = 1 AND cancel_at_period_end = 0
+    AND current_period_end > ? AND current_period_end <= ? AND (renew_notice_for IS NULL OR renew_notice_for <> current_period_end)`)
+    .all(new Date(now).toISOString(), soon);
+  for (const row of rows) {
+    database.prepare("UPDATE subscriptions SET renew_notice_for = ? WHERE user_id = ?").run(row.current_period_end, row.user_id);
+    const people = [row.user_id, ...database.prepare("SELECT user_id FROM subscription_members WHERE owner_id = ? AND status = 'active'").all(row.user_id).map(({ user_id: id }) => id)];
+    const day = new Date(Date.parse(row.current_period_end) + 9 * 3_600_000).toISOString().slice(0, 10);
+    for (const person of people) {
+      deliverAlert(person, row.user_id, {
+        kind: "renewal", level: "info", title: row.plan === "monitor_trial" ? "안심 케어 체험이 곧 끝납니다" : "안심 케어 기간이 곧 끝납니다",
+        body: `${day}에 끝납니다. 끝나면 위험 알림 · 안부 체크가 멈춥니다. 가족 중 누구든 안심 케어 화면에서 '연장 결제'를 누르면 이어집니다(카드 자동 결제는 준비 중).`,
+        data: { currentPeriodEnd: row.current_period_end },
+      });
+    }
+  }
+  return rows.length;
+}
+
 // ---------- 대상자 요약(보호자 화면) ----------
+const kstDate = (time = Date.now()) => new Date(time + 9 * 3_600_000).toISOString().slice(0, 10);
+export const checkinsTodayOf = (memberId, date = kstDate()) => database.prepare("SELECT * FROM monitor_checkins WHERE member_id = ? AND date = ? ORDER BY slot")
+  .all(memberId, date).map((row) => ({ id: row.id, slot: row.slot, answer: row.answer, answeredAt: row.answered_at, missedAt: row.missed_at, status: row.answer ?? (row.missed_at ? "missed" : "waiting") }));
 const VITAL_LABEL = { bp: "혈압", pulse: "맥박", temp: "체온", glucose: "혈당", weight: "체중" };
 function memberSummary(link) {
   const memberId = link.member_id;
   const summary = { ...linkOut(link), name: userName(memberId), location: null, health: null, lastSeenAt: null, unreadAlerts: 0 };
+  // 알림 뒤 조치: 바로 전화(가입 때 적은 번호) · 함께 지키는 다른 보호자(넘기기 대상)
+  summary.phone = database.prepare("SELECT phone FROM users WHERE id = ?").get(memberId)?.phone ?? null;
+  summary.coWatchers = activeLinksOfMember(memberId).filter((other) => other.watcher_id !== link.watcher_id && isActive(other.watcher_id))
+    .map((other) => ({ id: other.watcher_id, name: userName(other.watcher_id) }));
+  summary.checkinsToday = link.share_checkin === 1 ? checkinsTodayOf(memberId) : null;
   summary.lastSeenAt = database.prepare("SELECT last_seen_at FROM member_signals WHERE user_id = ?").get(memberId)?.last_seen_at ?? null;
   summary.unreadAlerts = database.prepare("SELECT COUNT(*) AS n FROM monitor_alerts WHERE watcher_id = ? AND member_id = ? AND read_at IS NULL")
     .get(link.watcher_id, memberId).n;
@@ -213,11 +303,74 @@ export function createGuardianRouter() {
   const limit = (name, max) => rateLimit({ max: max * scale, windowMs: 60_000, key: (request) => `monitor-${name}:${request.user?.id ?? request.ip}` });
   router.use("/monitor", auth);
 
-  router.get("/monitor/plan", (request, response) => response.json({ ok: true, plan: PLAN, subscription: subscriptionOf(request.user.id) }));
+  const planPayload = (userId) => {
+    const subscription = subscriptionOf(userId);
+    const ownerId = subscription.role === "co_guardian" ? subscription.ownerId : userId;
+    return {
+      ok: true, plan: PLAN, subscription,
+      family: subscription.active ? familyOf(ownerId) : null,
+      familyInvites: database.prepare("SELECT owner_id, created_at FROM subscription_members WHERE user_id = ? AND status = 'pending' ORDER BY created_at").all(userId)
+        .map((row) => ({ ownerId: row.owner_id, ownerName: userName(row.owner_id), ownerActive: ownActive(subscriptionRow(row.owner_id)), createdAt: row.created_at })),
+    };
+  };
+  router.get("/monitor/plan", (request, response) => response.json(planPayload(request.user.id)));
+
+  // 연장 안내 켜기 · 끄기(구독자만)
+  router.put("/monitor/plan", (request, response) => {
+    const { autoRenew } = request.body ?? {};
+    if (typeof autoRenew !== "boolean") return invalid(response, "autoRenew는 true/false 입니다");
+    if (!subscriptionRow(request.user.id)) return invalid(response, "구독한 적이 없습니다");
+    database.prepare("UPDATE subscriptions SET auto_renew = ?, updated_at = ? WHERE user_id = ?").run(autoRenew ? 1 : 0, nowIso(), request.user.id);
+    response.json(planPayload(request.user.id));
+  });
+
+  // 14일 무료 체험(한 번)
+  router.post("/monitor/trial", limit("trial", 5), (request, response) => {
+    if (isActive(request.user.id)) return invalid(response, "이미 안심 케어를 쓰고 있습니다");
+    if (!startTrial(request.user.id)) return invalid(response, "체험은 처음 한 번만 할 수 있습니다(이미 체험했거나 구독한 적이 있습니다)");
+    response.status(201).json(planPayload(request.user.id));
+  });
+
+  // 형제자매 함께 지키기: 구독자가 관계 네트워크의 가족을 공동 보호자로 초대
+  router.post("/monitor/family/invites", limit("family", 20), (request, response) => {
+    const { userId } = request.body ?? {};
+    const owner = request.user.id;
+    if (!ownActive(subscriptionRow(owner))) return fail(response, 402, "subscription_required", "구독자만 함께 지킬 가족을 초대할 수 있습니다");
+    if (typeof userId !== "string" || userId === owner) return invalid(response, "초대할 가족이 필요합니다");
+    if (!isRelated(owner, userId)) return fail(response, 403, "not_related", "관계 네트워크에서 서로 수락한 사람만 초대할 수 있습니다");
+    const existing = database.prepare("SELECT * FROM subscription_members WHERE owner_id = ? AND user_id = ?").get(owner, userId);
+    if (existing) return invalid(response, existing.status === "active" ? "이미 함께 지키는 가족입니다" : "이미 초대했습니다");
+    const count = database.prepare("SELECT COUNT(*) AS n FROM subscription_members WHERE owner_id = ?").get(owner).n;
+    if (count >= PLAN.maxCoGuardians) return invalid(response, `함께 지키는 가족은 ${PLAN.maxCoGuardians}명까지입니다`);
+    database.prepare("INSERT INTO subscription_members(owner_id, user_id, status, created_at) VALUES (?, ?, 'pending', ?)").run(owner, userId, nowIso());
+    io?.to(`user:${userId}`).emit("monitor:family", { ownerId: owner, ownerName: userName(owner), status: "pending" });
+    response.status(201).json(planPayload(owner));
+  });
+  // 초대받은 사람: 수락 · 거절 · 나가기
+  router.put("/monitor/family/:ownerId", (request, response) => {
+    const { accept, leave } = request.body ?? {};
+    const row = database.prepare("SELECT * FROM subscription_members WHERE owner_id = ? AND user_id = ?").get(request.params.ownerId, request.user.id);
+    if (!row) return fail(response, 404, "not_found", "초대를 찾을 수 없습니다");
+    if (accept === true && row.status === "pending") {
+      database.prepare("UPDATE subscription_members SET status = 'active', responded_at = ? WHERE owner_id = ? AND user_id = ?").run(nowIso(), row.owner_id, row.user_id);
+    } else if (accept === false || leave === true) {
+      database.prepare("DELETE FROM subscription_members WHERE owner_id = ? AND user_id = ?").run(row.owner_id, row.user_id);
+    } else return invalid(response, "accept 또는 leave가 필요합니다");
+    io?.to(`user:${row.owner_id}`).emit("monitor:family", { userId: row.user_id, name: userName(row.user_id), status: accept === true ? "active" : "left" });
+    response.json(planPayload(request.user.id));
+  });
+  // 구독자: 공동 보호자 빼기
+  router.delete("/monitor/family/members/:userId", (request, response) => {
+    const removed = database.prepare("DELETE FROM subscription_members WHERE owner_id = ? AND user_id = ?").run(request.user.id, request.params.userId).changes;
+    if (!removed) return fail(response, 404, "not_found", "함께 지키는 가족이 아닙니다");
+    io?.to(`user:${request.params.userId}`).emit("monitor:family", { ownerId: request.user.id, status: "removed" });
+    response.json(planPayload(request.user.id));
+  });
 
   router.post("/monitor/cancel", (request, response) => {
     const sub = subscriptionOf(request.user.id);
     if (!sub.active) return invalid(response, "구독 중이 아닙니다");
+    if (sub.role !== "owner") return fail(response, 403, "forbidden", "해지는 구독한 사람만 할 수 있습니다");
     database.prepare("UPDATE subscriptions SET status = 'cancelled', cancel_at_period_end = 1, updated_at = ? WHERE user_id = ?").run(nowIso(), request.user.id);
     response.json({ ok: true, subscription: subscriptionOf(request.user.id) });
   });
@@ -270,8 +423,8 @@ export function createGuardianRouter() {
     const now = nowIso();
     if (row.member_id === request.user.id) {
       // 대상자: 수락 · 거절 · 공유 항목 · 끊기
-      const share = shareOf(body.share, { location: row.share_location === 1, health: row.share_health === 1, alerts: row.share_alerts === 1 });
-      if (!share) return invalid(response, "공유 항목은 location · health · alerts 의 true/false 입니다");
+      const share = shareOf(body.share, { location: row.share_location === 1, health: row.share_health === 1, alerts: row.share_alerts === 1, checkin: row.share_checkin === 1 });
+      if (!share) return invalid(response, "공유 항목은 location · health · alerts · checkin 의 true/false 입니다");
       let status = row.status;
       if (body.accept === true) {
         if (row.status !== "pending" && row.status !== "active") return invalid(response, "수락할 수 없는 상태입니다");
@@ -279,8 +432,8 @@ export function createGuardianRouter() {
         status = "active";
       } else if (body.accept === false) status = row.status === "pending" ? "declined" : "revoked";
       if (body.revoke === true) status = "revoked";
-      const updated = database.prepare(`UPDATE monitor_links SET status = ?, share_location = ?, share_health = ?, share_alerts = ?, responded_at = ? WHERE id = ? RETURNING *`)
-        .get(status, share.location ? 1 : 0, share.health ? 1 : 0, share.alerts ? 1 : 0, now, row.id);
+      const updated = database.prepare(`UPDATE monitor_links SET status = ?, share_location = ?, share_health = ?, share_alerts = ?, share_checkin = ?, responded_at = ? WHERE id = ? RETURNING *`)
+        .get(status, share.location ? 1 : 0, share.health ? 1 : 0, share.alerts ? 1 : 0, share.checkin ? 1 : 0, now, row.id);
       if (status === "active") touchSignal(request.user.id, "accept");
       if (!activeLinksOfMember(request.user.id).some((link) => link.share_location === 1)) database.prepare("DELETE FROM member_locations WHERE user_id = ?").run(request.user.id);
       io?.to(`user:${row.watcher_id}`).emit("monitor:link", linkOut(updated));
@@ -291,11 +444,21 @@ export function createGuardianRouter() {
       const updated = database.prepare("UPDATE monitor_links SET status = 'revoked', responded_at = ? WHERE id = ? RETURNING *").get(now, row.id);
       return response.json({ ok: true, link: linkOut(updated) });
     }
+    let updated = null;
     if (body.inactivityHours !== undefined) {
       if (!Number.isInteger(body.inactivityHours) || body.inactivityHours < 2 || body.inactivityHours > 72) return invalid(response, "움직임 없음 기준은 2~72시간입니다");
-      const updated = database.prepare("UPDATE monitor_links SET inactivity_hours = ?, inactivity_alerted_at = NULL WHERE id = ? RETURNING *").get(body.inactivityHours, row.id);
-      return response.json({ ok: true, link: linkOut(updated) });
+      updated = database.prepare("UPDATE monitor_links SET inactivity_hours = ?, inactivity_alerted_at = NULL WHERE id = ? RETURNING *").get(body.inactivityHours, row.id);
     }
+    if (body.checkin !== undefined) {
+      const { times, timeoutMinutes } = body.checkin ?? {};
+      const TIME = /^([01]\d|2[0-3]):[0-5]\d$/u;
+      if (!Array.isArray(times) || times.length > 4 || times.some((time) => typeof time !== "string" || !TIME.test(time))) return invalid(response, "안부 체크 시각은 HH:MM 형식으로 4개까지입니다");
+      if (timeoutMinutes !== undefined && !(Number.isInteger(timeoutMinutes) && timeoutMinutes >= 15 && timeoutMinutes <= 240)) return invalid(response, "답을 기다리는 시간은 15~240분입니다");
+      updated = database.prepare("UPDATE monitor_links SET checkin_times = ?, checkin_timeout_min = COALESCE(?, checkin_timeout_min) WHERE id = ? RETURNING *")
+        .get(JSON.stringify([...new Set(times)].sort()), timeoutMinutes ?? null, row.id);
+      io?.to(`user:${row.member_id}`).emit("monitor:link", linkOut(updated));
+    }
+    if (updated) return response.json({ ok: true, link: linkOut(updated) });
     return invalid(response, "바꿀 내용이 없습니다");
   });
 
@@ -354,6 +517,35 @@ export function createGuardianRouter() {
     if (ids) for (const id of ids) database.prepare("UPDATE monitor_alerts SET read_at = ? WHERE id = ? AND watcher_id = ? AND read_at IS NULL").run(now, id, request.user.id);
     else database.prepare("UPDATE monitor_alerts SET read_at = ? WHERE watcher_id = ? AND read_at IS NULL").run(now, request.user.id);
     response.json({ ok: true });
+  });
+
+  // 알림 뒤 조치 ① '확인했어요': 같은 사건을 받은 보호자 모두에게 누가 확인했는지 표시
+  router.post("/monitor/alerts/:id/ack", (request, response) => {
+    const row = database.prepare("SELECT * FROM monitor_alerts WHERE id = ? AND watcher_id = ?").get(request.params.id, request.user.id);
+    if (!row) return fail(response, 404, "not_found", "알림을 찾을 수 없습니다");
+    const eventId = row.event_id ?? row.id;
+    const now = nowIso();
+    const rows = database.prepare(`UPDATE monitor_alerts SET ack_by = ?, ack_at = ?, read_at = COALESCE(read_at, CASE WHEN watcher_id = ? THEN ? END)
+      WHERE (event_id = ? OR id = ?) AND ack_at IS NULL RETURNING *`).all(request.user.id, now, request.user.id, now, eventId, row.id);
+    for (const updated of rows) io?.to(`user:${updated.watcher_id}`).emit("monitor:ack", alertOut(updated));
+    const current = database.prepare("SELECT * FROM monitor_alerts WHERE id = ?").get(row.id);
+    response.json({ ok: true, alert: alertOut(current) });
+  });
+
+  // 알림 뒤 조치 ② 다른 가족에게 넘기기: 같은 대상자를 지키는 다른 보호자에게 바로 보낸다
+  router.post("/monitor/alerts/:id/handoff", limit("handoff", 20), (request, response) => {
+    const row = database.prepare("SELECT * FROM monitor_alerts WHERE id = ? AND watcher_id = ?").get(request.params.id, request.user.id);
+    if (!row) return fail(response, 404, "not_found", "알림을 찾을 수 없습니다");
+    const to = request.body?.toUserId;
+    const target = typeof to === "string" && to !== request.user.id
+      ? database.prepare("SELECT * FROM monitor_links WHERE watcher_id = ? AND member_id = ? AND status = 'active'").get(to, row.member_id) : null;
+    if (!target || !isActive(to)) return invalid(response, "같은 가족을 지키는 다른 보호자에게만 넘길 수 있습니다");
+    const me = userName(request.user.id);
+    const alert = deliverAlert(to, row.member_id, {
+      eventId: row.event_id ?? row.id, kind: row.kind, level: row.level, title: `${me}님이 넘김 · ${row.title}`,
+      body: `${me}님이 확인을 부탁했습니다. ${row.body}`, data: row.data ? JSON.parse(row.data) : null, handoffFrom: request.user.id,
+    });
+    response.status(201).json({ ok: true, alert });
   });
 
   return router;

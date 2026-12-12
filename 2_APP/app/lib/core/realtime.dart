@@ -33,6 +33,7 @@ class Realtime {
     'message:new', 'message:deleted', 'message:notify', 'conversation:new', 'conversation:read',
     'typing', 'relation:updated', 'group:updated', 'consultant:message', 'consultant:read',
     'monitor:alert', 'monitor:invite', 'monitor:link', 'monitor:location',
+    'monitor:ack', 'monitor:checkin', 'monitor:checkin-answer', 'monitor:digest', 'monitor:family',
     'call:incoming', 'call:accepted', 'call:signal', 'call:ended',
   ];
 

@@ -14,9 +14,10 @@ import '../../widgets/kit.dart';
 import '../shell/messenger_controller.dart';
 import 'care_cards.dart';
 import 'care_views.dart' show levelColor;
+import 'guardian_family.dart';
 
 const _reasons = {'parent': '부모님', 'child': '자녀', 'condition': '위험 질환', 'other': '기타'};
-String _won(dynamic value) => '$value'.replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (match) => '${match[1]},');
+String _won(dynamic value) => won(value);
 const _alertLevel = {'critical': 'high', 'warning': 'caution', 'info': 'normal'};
 
 String _ago(String? iso) {
@@ -84,19 +85,30 @@ class _WatchState extends State<_Watch> {
   final loader = GlobalKey<LoaderState>();
   bool paying = false;
 
-  Future<void> subscribe() async {
+  Future<void> subscribe([String itemType = 'monitor_monthly']) async {
     final api = context.read<AppSession>().api;
     setState(() => paying = true);
     await guard(context, () async {
-      final prepared = await api.post('/payments/prepare', {'itemType': 'monitor_monthly'}) as Map;
+      final prepared = await api.post('/payments/prepare', {'itemType': itemType}) as Map;
       if (prepared['configured'] == true) {
         if (mounted) toast(context, '포트원 결제창 연동은 운영 설정 후 열립니다. 결제 대기 건이 만들어졌습니다.');
       } else {
         final verified = await api.post('/payments/verify', {'paymentId': prepared['paymentId']}) as Map;
-        if (mounted) toast(context, verified['status'] == 'paid' ? '안심 케어 구독을 시작했습니다(개발 서버 시험 승인).' : '결제를 확인하지 못했습니다.');
+        if (mounted) toast(context, verified['status'] == 'paid' ? '안심 케어 기간을 늘렸습니다(개발 서버 시험 승인).' : '결제를 확인하지 못했습니다.');
       }
     });
     if (mounted) setState(() => paying = false);
+    widget.onChanged();
+  }
+
+  Future<void> trial() async {
+    final api = context.read<AppSession>().api;
+    setState(() => paying = true);
+    final ok = await attempt(context, () => api.post('/monitor/trial', {}));
+    if (mounted) {
+      setState(() => paying = false);
+      if (ok) toast(context, '14일 무료 체험을 시작했습니다. 부모님께 모니터링 요청을 보내 보세요.');
+    }
     widget.onChanged();
   }
 
@@ -173,16 +185,20 @@ class _WatchState extends State<_Watch> {
         final active = sub['active'] == true;
         final members = (membersData['members'] as List).cast<Map>();
         final candidates = (membersData['candidates'] as List).cast<Map>();
+        final invites = ((planData['familyInvites'] as List?) ?? const []).cast<Map>();
+        final owner = sub['role'] == 'owner';
         return WorkspaceList(children: [
-          if (!active) _PlanCard(plan: plan, sub: sub, paying: paying, onSubscribe: subscribe),
+          if (invites.isNotEmpty) FamilyInvites(invites: invites, onChanged: widget.onChanged),
+          if (active) const DigestCard(),
+          if (!active) _PlanCard(plan: plan, sub: sub, paying: paying, onSubscribe: subscribe, onTrial: trial),
           if (active)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
               child: ResultCard(
-                title: '안심 케어 구독 중',
+                title: sub['trial'] == true ? '안심 케어 무료 체험 중' : owner ? '안심 케어 구독 중' : '${sub['ownerName']}님과 함께 지키는 중',
                 icon: Icons.verified_user_outlined,
                 value: '${members.where((member) => member['status'] == 'active').length}명 모니터링',
-                detail: '${dateText(sub['currentPeriodEnd'])}까지 · 월 ${_won(plan['price'])}원${sub['cancelAtPeriodEnd'] == true ? ' · 기간 끝나면 해지' : ''}',
+                detail: '${dateText(sub['currentPeriodEnd'])}까지${sub['trial'] == true ? '' : ' · 월 ${_won(plan['price'])}원'}${sub['cancelAtPeriodEnd'] == true ? ' · 기간 끝나면 해지' : ''}',
                 status: '최대 ${plan['maxMembers']}명',
                 level: 'normal',
                 action: '대상자 추가',
@@ -195,12 +211,13 @@ class _WatchState extends State<_Watch> {
               child: CardGrid(minWidth: 300, children: [for (final member in members) _MemberCard(member: member, subscribed: active, onChanged: reload)]),
             ),
           if (active && members.isEmpty) const EmptyHint('아직 모니터링 중인 사람이 없습니다. 위 카드를 눌러 부모님 · 자녀에게 요청을 보내세요.', icon: Icons.family_restroom),
-          if (active)
+          if (active) FamilyPlanCard(planData: planData, candidates: candidates, onPay: subscribe, onChanged: widget.onChanged),
+          if (active && owner && sub['trial'] != true)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Align(alignment: Alignment.centerLeft, child: QuietButton(sub['cancelAtPeriodEnd'] == true ? '해지 예약됨' : '구독 해지', danger: true, onPressed: sub['cancelAtPeriodEnd'] == true ? null : cancel)),
             ),
-          const Footnote('위험 알림은 진단이 아닙니다. 기준: 혈압 180/120 이상, 혈당 70 미만 · 300 이상, 산소포화도 90% 미만, 심박 40 미만 · 130 이상, 체온 39℃ 이상, 긴급 도움 요청, 정한 시간 동안 신호 없음, 배터리 15% 이하. 응급 상황은 119에 먼저 신고하세요.'),
+          Footnote('${plan['promise']} 위험 알림은 진단이 아닙니다. 기준: 혈압 180/120 이상, 혈당 70 미만 · 300 이상, 산소포화도 90% 미만, 심박 40 미만 · 130 이상, 체온 39℃ 이상, 긴급 도움 요청 · 안부 체크 \'도움이 필요해요\', 정한 시간 동안 신호 · 안부 답 없음, 배터리 15% 이하. 응급 상황은 119에 먼저 신고하세요.'),
         ]);
       },
     );
@@ -208,11 +225,12 @@ class _WatchState extends State<_Watch> {
 }
 
 class _PlanCard extends StatelessWidget {
-  const _PlanCard({required this.plan, required this.sub, required this.paying, required this.onSubscribe});
+  const _PlanCard({required this.plan, required this.sub, required this.paying, required this.onSubscribe, required this.onTrial});
   final Map plan;
   final Map sub;
   final bool paying;
-  final VoidCallback onSubscribe;
+  final void Function([String itemType]) onSubscribe;
+  final VoidCallback onTrial;
 
   @override
   Widget build(BuildContext context) {
@@ -232,7 +250,7 @@ class _PlanCard extends StatelessWidget {
             Text('안심 케어', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
           ]),
           const SizedBox(height: 6),
-          const Text('부모님 · 자녀 · 위험 질환이 있는 가족의 위치와 건강 위험 신호를 실시간으로 받아 보세요.', style: TextStyle(color: Colors.white, fontSize: 13.5)),
+          Text('${plan['tagline']}', style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
           const SizedBox(height: 14),
           Text.rich(TextSpan(children: [
             TextSpan(text: '월 ${_won(plan['price'])}원', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
@@ -249,16 +267,39 @@ class _PlanCard extends StatelessWidget {
               ]),
             ),
           const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF1E5EFF), padding: const EdgeInsets.symmetric(vertical: 14)),
-              onPressed: paying ? null : onSubscribe,
-              child: Text(sub['status'] == 'cancelled' ? '다시 구독하기 · 월 ${_won(plan['price'])}원' : '구독하기 · 월 ${_won(plan['price'])}원', style: const TextStyle(fontWeight: FontWeight.w700)),
+          if (sub['trialUsed'] != true)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF1E5EFF), padding: const EdgeInsets.symmetric(vertical: 14)),
+                  onPressed: paying ? null : onTrial,
+                  child: Text('${plan['trialDays']}일 무료로 시작하기', style: const TextStyle(fontWeight: FontWeight.w700)),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          const Text('대상자가 수락해야 연결되며, 대상자는 언제든 공유를 끄거나 연결을 끊을 수 있습니다.', style: TextStyle(color: Colors.white70, fontSize: 11.5)),
+          Row(children: [
+            Expanded(
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white70), padding: const EdgeInsets.symmetric(vertical: 12)),
+                onPressed: paying ? null : () => onSubscribe('monitor_monthly'),
+                child: Text('월 ${_won(plan['price'])}원'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white70), padding: const EdgeInsets.symmetric(vertical: 12)),
+                onPressed: paying ? null : () => onSubscribe('${(plan['yearly'] as Map)['id']}'),
+                child: Text('1년 ${_won((plan['yearly'] as Map)['price'])}원 (2개월 할인)'),
+              ),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          Text('형제자매가 함께 쓰면 ${plan['maxCoGuardians']}명까지 추가 결제 없이 알림을 받고, 돌아가며 결제할 수 있습니다.', style: const TextStyle(color: Colors.white, fontSize: 12)),
+          const SizedBox(height: 4),
+          Text('${plan['promise']}', style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
         ]),
       ),
     );
@@ -274,15 +315,46 @@ class _MemberCard extends StatelessWidget {
   Future<void> settings(BuildContext context) async {
     final api = context.read<AppSession>().api;
     var hours = (member['inactivityHours'] as num?)?.toInt() ?? 12;
+    final checkin = member['checkin'] as Map? ?? const {};
+    final times = <String>{...((checkin['times'] as List?) ?? const []).cast<String>()};
+    var timeout = (checkin['timeoutMinutes'] as num?)?.toInt() ?? 60;
     final result = await showDialog<String>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
           title: Text('${member['name']}님 모니터링'),
-          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('신호 없음 알림: $hours시간 동안 위치 · 움직임 · 기기 신호가 없으면 알려 드립니다.', style: const TextStyle(fontSize: 13)),
-            Slider(value: hours.toDouble(), min: 2, max: 72, divisions: 35, label: '$hours시간', onChanged: (value) => setState(() => hours = value.round())),
-          ]),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('신호 없음 알림: $hours시간 동안 위치 · 움직임 · 기기 신호가 없으면 알려 드립니다.', style: const TextStyle(fontSize: 13)),
+              Slider(value: hours.toDouble(), min: 2, max: 72, divisions: 35, label: '$hours시간', onChanged: (value) => setState(() => hours = value.round())),
+              const SizedBox(height: 8),
+              const Text('안부 체크', style: TextStyle(fontWeight: FontWeight.w700)),
+              Text('정한 시각에 ${member['name']}님께 "괜찮으세요?"를 보냅니다(하루 4번까지). 답이 없거나 "도움이 필요해요"면 알려 드립니다.${(member['share'] as Map?)?['checkin'] == false ? ' 지금은 대상자가 안부 체크를 꺼 두었습니다.' : ''}',
+                  style: const TextStyle(fontSize: 13)),
+              const SizedBox(height: 6),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                for (final time in {...const ['08:00', '12:00', '18:00', '21:00'], ...times}.toList()..sort())
+                  FilterChip(
+                    label: Text(time),
+                    selected: times.contains(time),
+                    onSelected: (on) => setState(() => on ? (times.length < 4 ? times.add(time) : null) : times.remove(time)),
+                  ),
+                ActionChip(
+                  avatar: const Icon(Icons.add, size: 16),
+                  label: const Text('다른 시각'),
+                  onPressed: times.length >= 4
+                      ? null
+                      : () async {
+                          final picked = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 10, minute: 0));
+                          if (picked != null) setState(() => times.add('${two(picked.hour)}:${two(picked.minute)}'));
+                        },
+                ),
+              ]),
+              const SizedBox(height: 6),
+              Text('답을 기다리는 시간: $timeout분', style: const TextStyle(fontSize: 13)),
+              Slider(value: timeout.toDouble(), min: 15, max: 240, divisions: 15, label: '$timeout분', onChanged: (value) => setState(() => timeout = value.round())),
+            ]),
+          ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(context, 'revoke'), child: Text('연결 끊기', style: TextStyle(color: context.gp.danger))),
             TextButton(onPressed: () => Navigator.pop(context), child: const Text('취소')),
@@ -294,7 +366,9 @@ class _MemberCard extends StatelessWidget {
     if (!context.mounted || result == null) return;
     if (result == 'revoke' && !await confirm(context, '연결 끊기', '${member['name']}님 모니터링을 끝낼까요? 다시 하려면 새로 요청해야 합니다.', action: '끊기', danger: true)) return;
     if (!context.mounted) return;
-    final body = result == 'revoke' ? {'revoke': true} : {'inactivityHours': hours};
+    final body = result == 'revoke'
+        ? {'revoke': true}
+        : {'inactivityHours': hours, 'checkin': {'times': (times.toList()..sort()), 'timeoutMinutes': timeout}};
     if (await attempt(context, () => api.put('/monitor/links/${member['id']}', body))) onChanged();
   }
 
@@ -328,6 +402,23 @@ class _MemberCard extends StatelessWidget {
       action: '모니터링 설정',
       onTap: () => settings(context),
       children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Wrap(spacing: 8, runSpacing: 6, children: [
+            if (member['phone'] != null)
+              FilledButton.tonalIcon(
+                onPressed: () => launchUrl(Uri(scheme: 'tel', path: '${member['phone']}')),
+                icon: const Icon(Icons.call, size: 18),
+                label: const Text('전화하기'),
+              ),
+            for (final checkin in ((member['checkinsToday'] as List?) ?? const []).cast<Map>())
+              Chip(
+                visualDensity: VisualDensity.compact,
+                label: Text('${checkin['slot']} ${switch (checkin['status']) { 'ok' => '괜찮아요', 'help' => '도움 요청', 'missed' => '답 없음', _ => '답 기다림' }}'),
+                side: checkin['status'] == 'help' || checkin['status'] == 'missed' ? BorderSide(color: context.gp.danger) : null,
+              ),
+          ]),
+        ),
         if (location != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -359,45 +450,124 @@ class _MemberCard extends StatelessWidget {
   }
 }
 
-// ---------- 보호자: 위험 알림 ----------
+// ---------- 보호자: 위험 알림 + 알림 뒤 조치 ----------
+// 알림마다: 바로 전화 · '확인했어요'(함께 지키는 가족 모두에게 표시) · 다른 가족에게 넘기기 · 119 · 위치 보기.
 class _Alerts extends StatelessWidget {
   const _Alerts({super.key});
 
   @override
   Widget build(BuildContext context) {
     final api = context.read<AppSession>().api;
-    return Loader<Map>(
+    return Loader<(Map, Map)>(
       load: () async {
-        final data = await api.get('/monitor/alerts') as Map;
+        final results = await Future.wait([api.get('/monitor/alerts'), api.get('/monitor/members')]);
+        final data = results[0] as Map;
         if ((data['unread'] as num? ?? 0) > 0) {
           await api.put('/monitor/alerts/read', {});
           if (context.mounted) context.read<MessengerController>().refreshMonitor();
         }
-        return data;
+        return (data, results[1] as Map);
       },
-      builder: (context, data, _) {
+      builder: (context, loaded, reload) {
+        final (data, membersData) = loaded;
         final alerts = (data['alerts'] as List).cast<Map>();
+        final members = {for (final member in (membersData['members'] as List).cast<Map>()) '${member['memberId']}': member};
         return WorkspaceList(children: [
           if (alerts.isEmpty) const EmptyHint('받은 위험 알림이 없습니다.', icon: Icons.notifications_none),
           for (final alert in alerts)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-              child: ResultCard(
-                title: '${alert['title']}',
-                icon: alert['kind'] == 'sos' || alert['kind'] == 'fall' ? Icons.sos : alert['kind'] == 'inactivity' ? Icons.hourglass_bottom : alert['kind'] == 'battery' ? Icons.battery_alert : Icons.monitor_heart_outlined,
-                value: null,
-                detail: '${dateTimeShort(alert['createdAt'])} · ${alert['body']}',
-                status: alert['level'] == 'critical' ? '긴급' : alert['level'] == 'warning' ? '주의' : '안내',
-                level: _alertLevel[alert['level']] ?? 'normal',
-                action: alert['data'] is Map && (alert['data'] as Map)['lat'] != null ? '위치 보기' : '',
-                onTap: alert['data'] is Map && (alert['data'] as Map)['lat'] != null
-                    ? () => launchUrl(Uri.parse('https://map.kakao.com/link/map/${Uri.encodeComponent('${alert['memberName']}')},${(alert['data'] as Map)['lat']},${(alert['data'] as Map)['lng']}'), mode: LaunchMode.externalApplication)
-                    : null,
-              ),
+              child: _AlertCard(alert: alert, member: members['${alert['memberId']}'], onChanged: reload),
             ),
-          const Footnote('응급(의식 저하 · 호흡곤란 · 가슴 통증)이면 119에 먼저 신고하세요.'),
+          const Footnote('응급(의식 저하 · 호흡곤란 · 가슴 통증)이면 119에 먼저 신고하세요. \'확인했어요\'를 누르면 함께 지키는 가족에게 누가 확인했는지 보입니다.'),
         ]);
       },
+    );
+  }
+}
+
+class _AlertCard extends StatelessWidget {
+  const _AlertCard({required this.alert, required this.member, required this.onChanged});
+  final Map alert;
+  final Map? member;
+  final Future<void> Function() onChanged;
+
+  Future<void> handoff(BuildContext context, List<Map> coWatchers) async {
+    final to = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('누구에게 넘길까요?'),
+        children: [
+          for (final person in coWatchers)
+            SimpleDialogOption(onPressed: () => Navigator.pop(context, '${person['id']}'), child: Text('${person['name']}님에게 확인 부탁하기')),
+        ],
+      ),
+    );
+    if (to == null || !context.mounted) return;
+    if (await attempt(context, () => context.read<AppSession>().api.post('/monitor/alerts/${alert['id']}/handoff', {'toUserId': to})) && context.mounted) {
+      toast(context, '넘겼습니다. 상대에게 바로 알림이 갑니다.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final api = context.read<AppSession>().api;
+    final data = alert['data'] is Map ? alert['data'] as Map : const {};
+    final hasPlace = data['lat'] != null;
+    final kind = '${alert['kind']}';
+    final actionable = kind != 'renewal' && kind != 'checkin_late' && kind != 'battery';
+    final coWatchers = ((member?['coWatchers'] as List?) ?? const []).cast<Map>();
+    final phone = member?['phone'];
+    return ResultCard(
+      title: '${alert['title']}',
+      icon: kind == 'sos' || kind == 'fall' || kind == 'checkin_help' ? Icons.sos
+          : kind == 'inactivity' || kind == 'checkin_missed' ? Icons.hourglass_bottom
+          : kind == 'battery' ? Icons.battery_alert
+          : kind == 'renewal' ? Icons.event_repeat
+          : Icons.monitor_heart_outlined,
+      value: null,
+      detail: '${dateTimeShort(alert['createdAt'])} · ${alert['body']}',
+      status: alert['ackAt'] != null ? '확인됨' : alert['level'] == 'critical' ? '긴급' : alert['level'] == 'warning' ? '주의' : '안내',
+      level: alert['ackAt'] != null ? 'normal' : _alertLevel[alert['level']] ?? 'normal',
+      action: '',
+      children: [
+        if (alert['ackAt'] != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text('${alert['ackByName']}님이 ${dateTimeShort(alert['ackAt'])}에 확인했습니다.', style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+          ),
+        if (actionable || hasPlace)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Wrap(spacing: 8, runSpacing: 6, children: [
+              if (actionable && phone != null)
+                FilledButton.tonalIcon(onPressed: () => launchUrl(Uri(scheme: 'tel', path: '$phone')), icon: const Icon(Icons.call, size: 18), label: Text('${alert['memberName']}님께 전화')),
+              if (actionable && alert['ackAt'] == null)
+                FilledButton.icon(
+                  onPressed: () async {
+                    if (await attempt(context, () => api.post('/monitor/alerts/${alert['id']}/ack', {}))) await onChanged();
+                  },
+                  icon: const Icon(Icons.check, size: 18),
+                  label: const Text('확인했어요'),
+                ),
+              if (actionable && coWatchers.isNotEmpty)
+                OutlinedButton.icon(onPressed: () => handoff(context, coWatchers), icon: const Icon(Icons.forward, size: 18), label: const Text('다른 가족에게 넘기기')),
+              if (hasPlace)
+                OutlinedButton.icon(
+                  onPressed: () => launchUrl(Uri.parse('https://map.kakao.com/link/map/${Uri.encodeComponent('${alert['memberName']}')},${data['lat']},${data['lng']}'), mode: LaunchMode.externalApplication),
+                  icon: const Icon(Icons.map_outlined, size: 18),
+                  label: const Text('위치 보기'),
+                ),
+              if (actionable && alert['level'] == 'critical')
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(foregroundColor: context.gp.danger),
+                  onPressed: () => launchUrl(Uri(scheme: 'tel', path: '119')),
+                  icon: const Icon(Icons.local_hospital_outlined, size: 18),
+                  label: const Text('119'),
+                ),
+            ]),
+          ),
+      ],
     );
   }
 }
@@ -432,6 +602,8 @@ class _WatchersState extends State<_Watchers> {
                 SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('위치 · 움직임 공유'), subtitle: const Text('앱을 켜 둔 동안 최근 위치 1곳만 보냅니다'), value: location, onChanged: (value) => setState(() => location = value)),
                 SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('건강 수치 공유'), subtitle: const Text('바이탈 · 워치 최신 값'), value: health, onChanged: (value) => setState(() => health = value)),
                 SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('위험 알림 보내기'), subtitle: const Text('위험 수치 · 긴급 요청 · 신호 없음'), value: alerts, onChanged: (value) => setState(() => alerts = value)),
+                Text('수락하면 ${link['watcherName']}님이 알림을 받았을 때 \'전화하기\'로 내 휴대폰 번호에 바로 전화할 수 있습니다. 안부 체크는 보호자가 시각을 정하면 오며, 수락한 뒤 언제든 끌 수 있습니다.',
+                    style: const TextStyle(fontSize: 12)),
                 if (location)
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
@@ -503,6 +675,7 @@ class _WatchersState extends State<_Watchers> {
         final watchers = (data['watchers'] as List).cast<Map>();
         final active = watchers.where((link) => link['status'] == 'active').toList();
         return WorkspaceList(children: [
+          if (active.isNotEmpty) CheckinPrompt(onAnswered: () => loader.currentState?.reload()),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
             child: FilledButton.icon(
@@ -543,11 +716,16 @@ class _WatchersState extends State<_Watchers> {
                     ]),
                   )
                 else ...[
-                  for (final (key, label) in const [('location', '위치 · 움직임 공유'), ('health', '건강 수치 공유'), ('alerts', '위험 알림 보내기')])
+                  for (final (key, label) in const [('location', '위치 · 움직임 공유'), ('health', '건강 수치 공유'), ('alerts', '위험 알림 보내기'), ('checkin', '안부 체크 받기')])
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       dense: true,
                       title: Text(label),
+                      subtitle: key == 'checkin'
+                          ? Text(((link['checkin'] as Map?)?['times'] as List? ?? const []).isEmpty
+                              ? '보호자가 아직 시각을 정하지 않았습니다'
+                              : '매일 ${((link['checkin'] as Map)['times'] as List).join(' · ')}에 "괜찮으세요?"')
+                          : null,
                       value: (link['share'] as Map)[key] == true,
                       onChanged: (value) => toggle(link, key, value),
                     ),
@@ -555,7 +733,7 @@ class _WatchersState extends State<_Watchers> {
                 ],
               ],
             ),
-          const Footnote('위치는 최근 1곳만 보관하고 이동 경로는 쌓지 않습니다. 지금은 앱을 켜 둔 동안 5분마다 보냅니다(앱이 꺼져 있을 때 보내는 기능은 출시 전 추가 예정).'),
+          const Footnote('감시가 아니라 안심입니다. 무엇을 나눌지는 내가 정하고, 언제든 끄거나 연결을 끊을 수 있습니다. 위치는 최근 1곳만 보관하고 이동 경로는 쌓지 않습니다. 지금은 앱을 켜 둔 동안 5분마다 보냅니다(앱이 꺼져 있을 때 보내는 기능 · 카카오 알림톡 안부 체크는 출시 전 추가 예정).'),
         ]);
       },
     );
@@ -587,10 +765,10 @@ class GuardianSummaryCard extends StatelessWidget {
             value: '${members.length}명 모니터링 중',
             detail: sub['active'] == true
                 ? (members.isEmpty ? '부모님 · 자녀에게 모니터링 요청을 보내 보세요' : members.map((member) => '${member['name']} ${_ago(member['lastSeenAt'])}').join(' · '))
-                : '부모님 · 자녀의 위치와 건강 위험 신호를 실시간으로 받아 보세요',
+                : '어떤 폰이든, 워치가 없어도. 위험하면 형제자매가 함께 알고 바로 조치합니다',
             status: sub['active'] == true ? (unread > 0 ? '알림 $unread' : '정상') : '구독 전',
             level: sub['active'] == true ? (unread > 0 ? 'high' : 'normal') : 'caution',
-            action: sub['active'] != true ? '월 5,500원으로 부모님 지키기' : members.isEmpty ? '모니터링 요청 보내기' : '가족 상태 확인하기',
+            action: sub['active'] != true ? (sub['trialUsed'] == true ? '월 5,500원으로 부모님 지키기' : '14일 무료로 부모님 지키기') : members.isEmpty ? '모니터링 요청 보내기' : '가족 상태 확인하기',
             onTap: open,
           ),
         );

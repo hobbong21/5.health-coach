@@ -273,7 +273,9 @@ async function kakaoMemo(userId, message) {
 const PRICE_TABLE = {
   test_charge: { amount: 1000, orderName: "결제 테스트 (1,000원)" },
   monitor_monthly: { amount: 5500, orderName: "헬스케어커넥트 안심 케어 1개월 (5,500원)" },
+  monitor_yearly: { amount: 55000, orderName: "헬스케어커넥트 안심 케어 1년 (55,000원, 2개월 할인)" },
 };
+const MONITOR_ITEMS = new Set(["monitor_monthly", "monitor_yearly"]);
 const portoneConfigured = () => Boolean(process.env.PORTONE_STORE_ID && process.env.PORTONE_API_SECRET);
 const paymentConfig = () => ({
   configured: portoneConfigured(),
@@ -474,7 +476,7 @@ export function createPassServicesRouter({ io } = {}) {
         // 운영본과 다른 점: 운영본은 키가 없으면 운영에서도 결제를 승인 처리했다. 여기서는 개발 환경에서만 승인한다.
         if (production) return invalid(response, "결제가 설정되지 않았습니다");
         const demoPaid = update.get("paid", JSON.stringify({ demo: true }), nowIso(), paymentId);
-        if (demoPaid.item_type === "monitor_monthly") activateSubscription(demoPaid.user_id, paymentId);
+        if (MONITOR_ITEMS.has(demoPaid.item_type)) activateSubscription(demoPaid.user_id, paymentId, demoPaid.item_type);
         return response.json(serializePayment(demoPaid));
       }
       const portone = await fetch(`https://api.portone.io/payments/${encodeURIComponent(paymentId)}`, {
@@ -484,7 +486,7 @@ export function createPassServicesRouter({ io } = {}) {
       const paid = portone.ok && payment?.status === "PAID" && payment?.amount?.total === row.amount;
       if (!paid) process.stderr.write(`[결제] 검증 실패 paymentId=${paymentId} status=${payment?.status} amount=${payment?.amount?.total}\n`);
       const updated = update.get(paid ? "paid" : "failed", JSON.stringify(payment).slice(0, 8000), nowIso(), paymentId);
-      if (paid && updated.item_type === "monitor_monthly") activateSubscription(updated.user_id, paymentId);
+      if (paid && MONITOR_ITEMS.has(updated.item_type)) activateSubscription(updated.user_id, paymentId, updated.item_type);
       response.json(serializePayment(updated));
     } catch (error) { next(error); }
   });
