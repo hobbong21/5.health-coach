@@ -61,8 +61,8 @@ class InsightsTab extends StatelessWidget {
 
 Color _scoreColor(BuildContext context, num? score) {
   if (score == null) return context.gp.secondaryText;
-  if (score >= 80) return const Color(0xFF2BA57A);
-  if (score >= 50) return const Color(0xFFE89A2E);
+  if (score >= 80) return context.gp.good;
+  if (score >= 50) return context.gp.caution;
   return context.gp.danger;
 }
 
@@ -106,7 +106,7 @@ class _ScoreSection extends StatelessWidget {
               ),
               total == null
                   ? Text('$available/8', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: context.gp.secondaryText))
-                  : Text('$total', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: color)),
+                  : Text('$total', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w600, color: color)),
             ]),
           ),
           const SizedBox(width: 16),
@@ -119,7 +119,7 @@ class _ScoreSection extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 '미국심장협회 지표: 식사 · 활동 · 니코틴 · 수면 · BMI · 지질 · 혈당 · 혈압 8개 항목 0~100점의 평균. 80 이상 높음, 50~79 보통, 50 미만 낮음.',
-                style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText, height: 1.45),
+                style: TextStyle(fontSize: 13, color: context.gp.secondaryText, height: 1.45),
               ),
             ]),
           ),
@@ -155,7 +155,7 @@ class _ComponentRow extends StatelessWidget {
           SizedBox(width: 74, child: Text('${item['label']}', style: const TextStyle(fontWeight: FontWeight.w500))),
           Expanded(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(8),
               child: LinearProgressIndicator(minHeight: 8, value: score == null ? 0 : score / 100, backgroundColor: context.gp.border, color: color),
             ),
           ),
@@ -204,7 +204,7 @@ class _NutritionSection extends StatelessWidget {
               style: TextStyle(color: context.gp.secondaryText, height: 1.5))
         else ...[
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text('${result['total']}', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: _gradeColor(context, '${result['grade']}'))),
+            Text('${result['total']}', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w600, color: _gradeColor(context, '${result['grade']}'))),
             const SizedBox(width: 6),
             Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('/ 100 · 등급 ${result['grade']}', style: const TextStyle(fontWeight: FontWeight.w600))),
           ]),
@@ -220,10 +220,10 @@ class _NutritionSection extends StatelessWidget {
             ),
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text('세로 눈금 두 개: 하 | 중 | 상 경계(한국 성인 하위 25% · 상위 25%).', style: TextStyle(fontSize: 11.5, color: context.gp.secondaryText)),
+            child: Text('세로 눈금 두 개: 하 | 중 | 상 경계(한국 성인 하위 25% · 상위 25%).', style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
           ),
         ],
-        if (nq['ageNote'] != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${nq['ageNote']}', style: TextStyle(fontSize: 12.5, color: context.gp.danger))),
+        if (nq['ageNote'] != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text('${nq['ageNote']}', style: TextStyle(fontSize: 13, color: context.gp.danger))),
         const SizedBox(height: 8),
         Text('${nq['basis']}', style: TextStyle(fontSize: 12, color: context.gp.secondaryText, height: 1.4)),
       ],
@@ -248,7 +248,7 @@ class _RiskSection extends StatelessWidget {
       children: [
         if (value != null) ...[
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text('$value%', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700, color: high ? context.gp.danger : context.cs.primary)),
+            Text('$value%', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w600, color: high ? context.gp.danger : context.cs.primary)),
             const SizedBox(width: 10),
             Padding(padding: const EdgeInsets.only(bottom: 6), child: StatusChip('${risk['category']}', color: high ? context.gp.danger : null)),
           ]),
@@ -257,7 +257,7 @@ class _RiskSection extends StatelessWidget {
             Text(
               '${inputs['age']}세 · 총콜레스테롤 ${inputs['tc']} · HDL ${inputs['hdl']} · 수축기 ${inputs['systolic']}'
               '${inputs['bpTreated'] == true ? '(혈압약)' : ''}${inputs['smoker'] == true ? ' · 흡연' : ''}${inputs['diabetes'] == true ? ' · 당뇨' : ''}',
-              style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText),
+              style: TextStyle(fontSize: 13, color: context.gp.secondaryText),
             ),
         ] else if (missing.isNotEmpty) ...[
           Text('계산에 필요한 값: ${missing.join(' · ')}', style: const TextStyle(fontWeight: FontWeight.w500)),
@@ -311,8 +311,8 @@ class _PgxSection extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${item['drug']} · ${item['gene']} ${item['phenotypeLabel']}', style: const TextStyle(fontWeight: FontWeight.w600)),
                     if ((item['taking'] as List).isNotEmpty)
-                      Text('복용 중: ${(item['taking'] as List).join(', ')}', style: TextStyle(fontSize: 12.5, color: context.gp.danger)),
-                    Text('${item['advice']}', style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText, height: 1.4)),
+                      Text('복용 중: ${(item['taking'] as List).join(', ')}', style: TextStyle(fontSize: 13, color: context.gp.danger)),
+                    Text('${item['advice']}', style: TextStyle(fontSize: 13, color: context.gp.secondaryText, height: 1.4)),
                   ]),
                 ),
               ]),
@@ -401,7 +401,7 @@ class _SurveySheetState extends State<_SurveySheet> {
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 24), shrinkWrap: true, children: [
-        const Text('건강 점수 설문', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        const Text('건강 점수 설문', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
         const SizedBox(height: 4),
         Text('기록으로 알 수 없는 항목만 묻습니다. 답은 점수 계산에만 씁니다.', style: TextStyle(color: context.gp.secondaryText)),
         const SubHeading('흡연'),
@@ -429,7 +429,7 @@ class _SurveySheetState extends State<_SurveySheet> {
         _yesNo('혈압약을 먹고 있어요', bpTreated, (value) => setState(() => bpTreated = value)),
         _yesNo('콜레스테롤약을 먹고 있어요', lipidTreated, (value) => setState(() => lipidTreated = value)),
         SubHeading('식사 습관 · 한국 성인 영양지수 ($answered/${widget.items.length})'),
-        Text('평소 식사에 가장 가까운 답을 고르세요. 18문항 모두 답해야 식사 점수가 나옵니다.', style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+        Text('평소 식사에 가장 가까운 답을 고르세요. 18문항 모두 답해야 식사 점수가 나옵니다.', style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
         for (var i = 0; i < widget.items.length; i++) ...[
           Padding(
             padding: const EdgeInsets.only(top: 14),
@@ -485,7 +485,7 @@ class _PgxSheetState extends State<_PgxSheet> {
   Widget build(BuildContext context) {
     final genes = widget.pgx['genes'] as Map;
     return ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 24), shrinkWrap: true, children: [
-      const Text('약물유전체 검사 결과', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+      const Text('약물유전체 검사 결과', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
       const SizedBox(height: 4),
       Text('검사 결과지에 적힌 대로만 고르세요. 모르는 유전자는 비워 두면 됩니다.', style: TextStyle(color: context.gp.secondaryText)),
       const SizedBox(height: 8),

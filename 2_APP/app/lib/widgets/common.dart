@@ -112,7 +112,7 @@ class Section extends StatelessWidget {
             padding: const EdgeInsets.only(left: 4, bottom: 8),
             child: Row(children: [
               Expanded(
-                child: Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.cs.primary)),
+                child: Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: context.cs.onSurface)),
               ),
               ?trailing,
             ]),
@@ -165,7 +165,7 @@ class Footnote extends StatelessWidget {
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(Icons.info_outline, size: 16, color: context.gp.secondaryText),
           const SizedBox(width: 6),
-          Expanded(child: Text(text, style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText, height: 1.5))),
+          Expanded(child: Text(text, style: TextStyle(fontSize: 14, color: context.gp.secondaryText, height: 1.5))),
         ]),
       );
 }
@@ -180,7 +180,7 @@ class StatusChip extends StatelessWidget {
     final tint = color ?? context.cs.primary;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(color: tint.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: tint.withValues(alpha: .12), borderRadius: BorderRadius.circular(999)),
       child: Text(label, style: TextStyle(fontSize: 12, color: tint, fontWeight: FontWeight.w500)),
     );
   }

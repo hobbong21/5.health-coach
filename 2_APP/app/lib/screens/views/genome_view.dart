@@ -204,7 +204,7 @@ class _ReportTile extends StatelessWidget {
         if (report['note'] != null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text('메모: ${report['note']}', style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+            child: Text('메모: ${report['note']}', style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
           ),
         Row(children: [
           QuietButton('고치기', onPressed: onEdit),
@@ -319,7 +319,7 @@ class _GenomeSharingState extends State<_GenomeSharing> {
               }),
           const SizedBox(height: 4),
           Text('유전정보는 건강정보 공유와 따로 정합니다. 보고서의 개인 메모는 공유되지 않고, 가족 관계를 끊으면 공유도 바로 멈춥니다.',
-              style: TextStyle(fontSize: 12.5, height: 1.5, color: context.gp.secondaryText)),
+              style: TextStyle(fontSize: 13, height: 1.5, color: context.gp.secondaryText)),
         ],
       );
 }

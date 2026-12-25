@@ -119,7 +119,7 @@ class _FeedViewState extends State<FeedView> {
         ]),
         const SizedBox(height: 6),
         Text("소식은 관계 네트워크에서 인증된 1촌(필요하면 2촌)에게만 보입니다. '공개'도 현재는 2촌까지만 보입니다.",
-            style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+            style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
       ]),
       PillTabs(
         items: const [('all', '전체'), ('friends', '1촌'), ('extended', '2촌'), ('self', '내 글')],
@@ -223,16 +223,16 @@ class _PostCardState extends State<_PostCard> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
                   Text('${dateTimeShort(post['createdAt'])} · ${_audienceLabels[post['audience']] ?? ''}',
-                      style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+                      style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
                 ]),
               ),
               if (hop != null && hop < _hopLabels.length) CountChip(_hopLabels[hop]),
             ]),
             const SizedBox(height: 10),
-            Text('${post['content'] ?? ''}', style: const TextStyle(fontSize: 15, height: 1.45)),
+            Text('${post['content'] ?? ''}', style: const TextStyle(fontSize: 16, height: 1.45)),
             if (imageFrom(post['imageUrl'] as String?) != null) ...[
               const SizedBox(height: 10),
-              ClipRRect(borderRadius: BorderRadius.circular(10), child: Image(image: imageFrom(post['imageUrl'] as String?)!, fit: BoxFit.cover)),
+              ClipRRect(borderRadius: BorderRadius.circular(12), child: Image(image: imageFrom(post['imageUrl'] as String?)!, fit: BoxFit.cover)),
             ],
             const SizedBox(height: 6),
             Wrap(spacing: 4, children: [
@@ -262,7 +262,7 @@ class _PostCardState extends State<_PostCard> {
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('${(item['user'] as Map?)?['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+                        Text('${(item['user'] as Map?)?['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                         Text('${item['content'] ?? ''}'),
                       ]),
                     ),

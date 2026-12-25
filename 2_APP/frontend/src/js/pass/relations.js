@@ -91,6 +91,7 @@
     const familyTypes = types.filter((type) => type.category === "family");
     const placeholders = Array.isArray(graphDoc.data?.placeholders) ? graphDoc.data.placeholders : [];
     state.placeholders = placeholders;
+    state.familyDoc = graphDoc.data ?? {}; // 앱이 저장한 가계도 노드(tree)를 지우지 않도록 함께 돌려보낸다
     const active = relations.filter((relation) => !["revoked", "rejected"].includes(relation.status));
     const generationOf = (subtype, meta) => FAMILY_TIERS.find(([key]) => key === subtype)?.[2] ?? (Number.isInteger(meta?.generation) ? meta.generation : 0);
     const people = [
@@ -282,7 +283,7 @@
         await api(`/relations/${encodeURIComponent(target.dataset.relation)}/revoke`, { method: "PATCH" });
         showToast("관계를 해제했습니다.");
       } else if (action === "remove-placeholder") {
-        await api("/graphs/family", { method: "PUT", body: { data: { placeholders: state.placeholders.filter((person) => person.id !== target.dataset.id) } } });
+        await api("/graphs/family", { method: "PUT", body: { data: { ...state.familyDoc, placeholders: state.placeholders.filter((person) => person.id !== target.dataset.id) } } });
       } else if (action === "request-fof") {
         await api("/relations", { method: "POST", body: { toUserId: target.dataset.user, kind: "friend", subtype: "1" } });
         showToast("친구 관계를 요청했습니다.");
@@ -347,7 +348,7 @@
       } else if (form.dataset.form === "placeholder") {
         const placeholders = [...state.placeholders, { id: `p-${crypto.randomUUID()}`, name: value("name"), subtype: value("subtype") }];
         if (placeholders.length > 500) { showToast("미가입 가족은 500명까지 추가할 수 있습니다."); return; }
-        await api("/graphs/family", { method: "PUT", body: { data: { placeholders } } });
+        await api("/graphs/family", { method: "PUT", body: { data: { ...state.familyDoc, placeholders } } });
       } else if (form.dataset.form === "create-group") {
         const group = await api("/groups", { method: "POST", body: { name: value("name"), kind: value("kind") || "기타", description: value("description") } });
         state.groupId = group.id;

@@ -66,12 +66,12 @@ class PointsView extends StatelessWidget {
               Container(
                 width: 52,
                 height: 52,
-                decoration: BoxDecoration(color: context.gp.badge.withValues(alpha: .14), borderRadius: BorderRadius.circular(14)),
+                decoration: BoxDecoration(color: context.gp.badge.withValues(alpha: .14), borderRadius: BorderRadius.circular(12)),
                 child: Icon(_stageIcons[index.clamp(0, _stageIcons.length - 1)], color: context.gp.badge, size: 28),
               ),
               const SizedBox(width: 12),
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${stage['name']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                Text('${stage['name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                 Text('${stage['total']}단계 중 ${index + 1}단계', style: TextStyle(color: context.gp.secondaryText)),
               ]),
             ]),
@@ -83,13 +83,13 @@ class PointsView extends StatelessWidget {
             ]),
             const SizedBox(height: 6),
             ClipRRect(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(8),
               child: LinearProgressIndicator(value: (stage['progress'] as num).toDouble(), minHeight: 8),
             ),
             const SizedBox(height: 6),
             Text(
               '레벨 ${level['lv']} ${level['name']} — ${level['desc']}${next != null ? ' (레벨 ${next['lv']}까지 ${(next['threshold'] as num) - earned}점)' : ''}',
-              style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText),
+              style: TextStyle(fontSize: 13, color: context.gp.secondaryText),
             ),
           ]),
           Padding(
@@ -142,7 +142,7 @@ class PointsView extends StatelessWidget {
             for (final rule in rules) FactRow('${rule['label']}', '+${rule['points']}점'),
             const SizedBox(height: 6),
             Text('포인트는 서버에 기록된 실제 활동(증명서 발급, 수락된 관계, 신고 등)에서 자동으로 계산되며 같은 활동은 한 번만 적립됩니다.',
-                style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+                style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
           ]),
         ]);
       },

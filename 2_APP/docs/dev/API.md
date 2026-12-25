@@ -75,7 +75,7 @@ Connect-pass(g-pass.site 운영본)와 같은 계약을 따르므로, 운영본 
 | GET | `/relations/me` · `/relations/incoming` | ● | 내 관계, 받은 요청 |
 | GET | `/relations/friends-of-friends` | ● | 친구의 친구 추천 |
 | GET | `/relations/family-tree` · `/relations/class-roster` | ● | 가계도, 학급 명단 |
-| GET · PUT | `/graphs/:kind` | ● | 그래프 문서(family·group·class·company): 미가입자 등 화면용 보조 데이터 |
+| GET · PUT | `/graphs/:kind` | ● | 그래프 문서(family·group·class·company): 미가입자 등 화면용 보조 데이터. family는 `{placeholders, tree}`이고 `tree`는 가족 노드(people · marriages · centerIds). 인증 상태는 저장하지 않고 `/relations/me`에서 읽음. PUT에 `baseUpdatedAt`(읽어 온 `updatedAt`, 없으면 null)을 보내면 그 사이 바뀐 문서는 409 |
 | GET · POST · DELETE | `/relation-types`(`/:id`) | ● | 사용자 정의 관계 종류(이름·반대쪽 이름·촌수) |
 | GET | `/graph/neighbors` · `/graph/expand` | ● | 이웃, 한 단계 확장 |
 | GET | `/graph/path?to=` | ● | 나와 상대의 최단 연결 경로 |

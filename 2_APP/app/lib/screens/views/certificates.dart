@@ -275,7 +275,7 @@ class CertDocument extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(border: Border.all(color: const Color(0xFFD0453D), width: 1.6), borderRadius: BorderRadius.circular(6)),
               child: Column(children: [
-                const Text('GPASS', style: TextStyle(color: Color(0xFFD0453D), fontWeight: FontWeight.w700, fontSize: 11)),
+                const Text('GPASS', style: TextStyle(color: Color(0xFFD0453D), fontWeight: FontWeight.w600, fontSize: 11)),
                 Text(sealLabel, style: const TextStyle(color: Color(0xFFD0453D), fontSize: 9)),
               ]),
             ),
@@ -361,7 +361,7 @@ class CertDocument extends StatelessWidget {
             child: Row(children: [
               const _Mark(),
               const SizedBox(width: 8),
-              Expanded(child: Text(club, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16))),
+              Expanded(child: Text(club, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 16))),
               const Text('MEMBER CARD', style: TextStyle(color: Colors.white70, fontSize: 11, letterSpacing: 1.2)),
             ]),
           ),
@@ -377,7 +377,7 @@ class CertDocument extends StatelessWidget {
                 child: image != null
                     ? Image(image: image, fit: BoxFit.cover, width: 72, height: 90)
                     : Text(me.name.characters.length > 2 ? me.name.characters.skip(me.name.characters.length - 2).join() : me.name,
-                        style: TextStyle(color: style.deep, fontWeight: FontWeight.w700, fontSize: 18)),
+                        style: TextStyle(color: style.deep, fontWeight: FontWeight.w600, fontSize: 18)),
               ),
               const SizedBox(width: 14),
               Expanded(

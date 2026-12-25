@@ -29,8 +29,8 @@ class ConversationPane extends StatelessWidget {
         child: Center(
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            decoration: BoxDecoration(color: Colors.black.withValues(alpha: .22), borderRadius: BorderRadius.circular(14)),
-            child: const Text('대화를 선택해 메시지를 시작하세요', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w500)),
+            decoration: BoxDecoration(color: Colors.black.withValues(alpha: .22), borderRadius: BorderRadius.circular(12)),
+            child: const Text('대화를 선택해 메시지를 시작하세요', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w500)),
           ),
         ),
       );
@@ -219,7 +219,7 @@ class _ThreadState extends State<_Thread> {
                 IconButton(onPressed: controller.closeThread, tooltip: '대화 목록으로 돌아가기', icon: const Icon(Icons.arrow_back)),
               Expanded(
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                   onTap: () => controller.toggleDetail(true),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
@@ -313,7 +313,7 @@ class _ThreadState extends State<_Thread> {
               child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Expanded(
                   child: Container(
-                    decoration: BoxDecoration(color: context.gp.secondaryBg, borderRadius: BorderRadius.circular(22)),
+                    decoration: BoxDecoration(color: context.gp.secondaryBg, borderRadius: BorderRadius.circular(999)),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                       IconButton(tooltip: '이모지 추가', onPressed: insertEmoji, icon: Icon(Icons.sentiment_satisfied_alt_outlined, color: context.gp.secondaryText)),
                       Expanded(
@@ -356,7 +356,7 @@ class _DayChip extends StatelessWidget {
         margin: const EdgeInsets.symmetric(vertical: 8),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
         decoration: BoxDecoration(color: Colors.black.withValues(alpha: .22), borderRadius: BorderRadius.circular(12)),
-        child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w500)),
+        child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500)),
       );
 }
 
@@ -394,8 +394,8 @@ class _Bubble extends StatelessWidget {
         decoration: BoxDecoration(
           color: mine ? gp.bubbleOut : gp.bubbleIn,
           borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(14),
-            topRight: const Radius.circular(14),
+            topLeft: const Radius.circular(12),
+            topRight: const Radius.circular(12),
             bottomLeft: Radius.circular(!mine && last ? 4 : 14),
             bottomRight: Radius.circular(mine && last ? 4 : 14),
           ),
@@ -405,9 +405,9 @@ class _Bubble extends StatelessWidget {
           if (group && !mine && first)
             Text(author, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.cs.primary)),
           Wrap(alignment: WrapAlignment.end, crossAxisAlignment: WrapCrossAlignment.end, spacing: 8, children: [
-            Text('${message['body'] ?? ''}', style: TextStyle(fontSize: 15.5, height: 1.35, color: mine ? gp.bubbleOutText : context.cs.onSurface)),
+            Text('${message['body'] ?? ''}', style: TextStyle(fontSize: 16, height: 1.35, color: mine ? gp.bubbleOutText : context.cs.onSurface)),
             Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(koTime(message['createdAt']), style: TextStyle(fontSize: 11.5, color: metaColor)),
+              Text(koTime(message['createdAt']), style: TextStyle(fontSize: 12, color: metaColor)),
               if (receipt != null) ...[
                 const SizedBox(width: 3),
                 Tooltip(
@@ -473,7 +473,7 @@ class DetailPanel extends StatelessWidget {
           const SizedBox(height: 8),
           Center(child: Avatar(name: name, size: 96, icon: kind == 'self' ? Icons.bookmark_border : null)),
           const SizedBox(height: 10),
-          Center(child: Text(name, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600))),
+          Center(child: Text(name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
           Center(child: Text(chatStatus(chat), style: TextStyle(color: context.gp.secondaryText))),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),

@@ -18,7 +18,7 @@ Future<void> showQuickRecord(BuildContext context) async {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('무엇을 기록할까요?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          const Text('무엇을 기록할까요?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
           const SizedBox(height: 12),
           GridView.count(
             crossAxisCount: 3,

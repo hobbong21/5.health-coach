@@ -5,13 +5,12 @@ import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import 'common.dart';
 
-/// 웹 workspace-view의 머리글: ← 버튼 · (분류 글자) · 제목 · 설명 · 오른쪽 표시.
-/// [compact]: 휴대폰 앱 상단바(제목 한 줄, 설명·분류 글자 숨김). [onBack]이 없으면 화살표를 그리지 않는다.
+/// 웹 workspace-view의 머리글: ← 버튼 · 제목 · 설명 · 오른쪽 표시.
+/// [compact]: 휴대폰 앱 상단바(제목 한 줄, 설명 숨김). [onBack]이 없으면 화살표를 그리지 않는다.
 class WorkspaceHeader extends StatelessWidget {
-  const WorkspaceHeader({super.key, required this.title, required this.subtitle, this.kicker, this.trailing, this.onBack, this.compact = false, this.leading});
+  const WorkspaceHeader({super.key, required this.title, required this.subtitle, this.trailing, this.onBack, this.compact = false, this.leading});
   final String title;
   final String subtitle;
-  final String? kicker;
   final Widget? trailing;
   final VoidCallback? onBack;
   final bool compact;
@@ -33,7 +32,7 @@ class WorkspaceHeader extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(back == null ? 20 : 4, 0, 16, 0),
             child: Row(children: [
               ?back,
-              Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700))),
+              Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
               ?trailing,
             ]),
           ),
@@ -51,9 +50,7 @@ class WorkspaceHeader extends StatelessWidget {
             if (back != null) ...[back, const SizedBox(width: 4)],
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                if (kicker != null)
-                  Text(kicker!, style: TextStyle(fontSize: 11, letterSpacing: .8, fontWeight: FontWeight.w600, color: context.cs.primary)),
-                Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+                Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                 Text(subtitle, style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
               ]),
             ),
@@ -98,22 +95,26 @@ class PillTabs extends StatelessWidget {
         for (final (key, label) in items)
           Padding(
             padding: const EdgeInsets.only(right: 6),
-            child: ChoiceChip(
+            child: Builder(builder: (context) => ChoiceChip(
               showCheckmark: false,
               selected: key == selected,
-              onSelected: (_) => onSelect(key),
+              onSelected: (_) {
+                // 화면 끝에 걸린 탭을 누르면 글자가 다 보이게 끌어온다.
+                Scrollable.ensureVisible(context, alignment: 0.5, duration: const Duration(milliseconds: 200));
+                onSelect(key);
+              },
               label: Row(mainAxisSize: MainAxisSize.min, children: [
                 Text(label),
                 if ((badges[key] ?? 0) > 0) ...[
                   const SizedBox(width: 6),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
-                    decoration: BoxDecoration(color: context.cs.primary, borderRadius: BorderRadius.circular(10)),
-                    child: Text('${badges[key]}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+                    decoration: BoxDecoration(color: context.gp.fill, borderRadius: BorderRadius.circular(999)),
+                    child: Text('${badges[key]}', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
                   ),
                 ],
               ]),
-            ),
+            )),
           ),
       ]),
     );
@@ -248,7 +249,7 @@ class FormFooter extends StatelessWidget {
             if (note != null)
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 420),
-                child: Text(note!, style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText, height: 1.45)),
+                child: Text(note!, style: TextStyle(fontSize: 13, color: context.gp.secondaryText, height: 1.45)),
               ),
             Wrap(spacing: 6, runSpacing: 6, children: actions),
           ],
@@ -317,7 +318,7 @@ class ContactRow extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
                 if (subtitle != null && subtitle!.isNotEmpty)
-                  Text(subtitle!, style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+                  Text(subtitle!, style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
               ]),
             ),
             if (actions.isNotEmpty) Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 2, children: actions),

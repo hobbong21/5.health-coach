@@ -27,13 +27,13 @@ void showCriticalAlert(String title, String body, {required VoidCallback onOpen}
   showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      icon: const Icon(Icons.warning_amber_rounded, color: Color(0xFFE5484D), size: 40),
+      icon: const Icon(Icons.warning_amber_rounded, color: alertRed, size: 40),
       title: Text(title),
       content: Text(body),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('닫기')),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFE5484D)),
+          style: FilledButton.styleFrom(backgroundColor: alertRed, foregroundColor: Colors.white),
           onPressed: () {
             Navigator.pop(context);
             onOpen();

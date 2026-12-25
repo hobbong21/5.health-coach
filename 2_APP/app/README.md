@@ -39,7 +39,7 @@ flutter run --dart-define=GPASS_API=https://g-pass.site   # 다른 서버
 | 메뉴 | 파일 |
 | --- | --- |
 | 저장 항목 · 연락처(주소록·카카오 친구) · 소식 · 포인트 | `screens/views/saved_view.dart` · `contacts_view.dart` · `feed_view.dart` · `points_view.dart` |
-| 관계 네트워크(받은 요청 · 관계 성운 · 가족 가계도 · 친구·관계 · 그룹 · 관계 종류) | `screens/views/relations_view.dart`, 성운은 `screens/relations/relation_nebula.dart`(그림·조작) · `nebula_model.dart`(배치·힘 시뮬레이션) |
+| 관계 네트워크(받은 요청 · 관계 성운 · 가족 가계도 · 친구·관계 · 그룹 · 관계 종류) | `screens/views/relations_view.dart`, 성운은 `screens/relations/relation_nebula.dart`(그림·조작) · `nebula_model.dart`(배치·힘 시뮬레이션), 가족 노드는 `screens/relations/family/`(NODE-DESIGN에서 옮김: 규칙 · 배치 · 호칭 · 자리 배정 · 저장) |
 | 내 신분 카드 · 증명서(본인 카드 만들기 · 신분증 촬영 인식 · QR 읽기 · 발급 · 문서 · 인쇄) | `screens/views/myid_view.dart`, `certificates.dart`, 인식은 `core/id_ocr.dart` |
 | 헬스케어(건강정보 · 유전 상담) · 공지 · 결제 | `screens/views/services_view.dart` |
 | 고객센터 · 설정(프로필 · 알림 · 개인정보 · 화면 · 보안 · 데이터) | `support_view.dart` · `settings_view.dart` |

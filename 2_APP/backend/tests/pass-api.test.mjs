@@ -336,3 +336,29 @@ test("AI consultant: fact-based checks, admin-sent messages, per-user read state
   assert.equal((await readEvent).id, sent.payload.message.id);
   assert.equal((await request("/api/consultant", { cookie: user.cookie })).payload.unread, 0);
 });
+
+test("관계를 끊고 다른 종류로 다시 맺으면 상대 쪽 관계 종류도 새로 바뀐다", async () => {
+  const suffix = uniqueSuffix();
+  const me = await register("다시 맺는 사람", `re-${suffix}@example.test`);
+  const other = await register("상대", `ro-${suffix}@example.test`);
+  const first = await befriend("family", me, other, { subtype: "parents" });
+  await request(`/api/relations/${first.id}/revoke`, { method: "PATCH", cookie: me.cookie });
+  await befriend("family", me, other, { subtype: "siblings" });
+  const mine = (await request("/api/relations/me?kind=family", { cookie: me.cookie })).payload;
+  const theirs = (await request("/api/relations/me?kind=family", { cookie: other.cookie })).payload;
+  assert.deepEqual([mine[0].subtype, theirs[0].subtype], ["siblings", "siblings"]);
+});
+
+test("가계도 문서는 다른 기기에서 먼저 바뀌었으면 덮어쓰지 않는다", async () => {
+  const me = await register("두 기기", `two-${uniqueSuffix()}@example.test`);
+  const put = (data, base) => request("/api/graphs/family", { method: "PUT", cookie: me.cookie, body: { data, ...(base === undefined ? {} : { baseUpdatedAt: base }) } });
+  const first = await put({ v: 1 }, null);
+  assert.equal(first.response.status, 200);
+  assert.equal((await put({ v: "늦은 새 문서" }, null)).response.status, 409);
+  const second = await put({ v: 2 }, first.payload.updatedAt);
+  assert.equal(second.response.status, 200);
+  assert.notEqual(second.payload.updatedAt, first.payload.updatedAt);
+  assert.equal((await put({ v: "늦은 수정" }, first.payload.updatedAt)).response.status, 409);
+  assert.deepEqual((await request("/api/graphs/family", { cookie: me.cookie })).payload.data, { v: 2 });
+  assert.equal((await put({ v: 3 })).response.status, 200, "예전 화면은 기준 시각 없이도 저장된다");
+});

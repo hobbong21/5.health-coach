@@ -10,7 +10,7 @@ import 'consultant_view.dart';
 import '../../main.dart' show showAppToast;
 import 'relations_view.dart' show relationLabel;
 
-/// 건강 홈 가운데의 AI 컨설턴트 닥터 대화창(홈의 주인공).
+/// 건강 홈 가운데의 AI 컨설턴트 닥터 카드: 최근 한마디 + 입력창. 전체 대화는 닥터 › 상담.
 /// - 위: 닥터 · 오늘의 브리핑/새 메시지/할 일/리듬 바로가기
 /// - 가운데: 최근 대화(없으면 인사와 예시 질문)
 /// - 아래: 크게 강조한 입력창
@@ -36,7 +36,6 @@ class _HomeDoctorChatState extends State<HomeDoctorChat> {
   static String? _briefingDate;
   (String, String)? about; // 지금 묻는 가족 (userId, 호칭)
   final input = TextEditingController();
-  final scroll = ScrollController();
   bool busy = false;
 
   @override
@@ -48,7 +47,6 @@ class _HomeDoctorChatState extends State<HomeDoctorChat> {
   @override
   void dispose() {
     input.dispose();
-    scroll.dispose();
     super.dispose();
   }
 
@@ -74,12 +72,7 @@ class _HomeDoctorChatState extends State<HomeDoctorChat> {
         ..clear()
         ..addAll((data['messages'] as List).cast<Map>());
     });
-    toBottom();
   }
-
-  void toBottom() => WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (scroll.hasClients) scroll.animateTo(scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
-      });
 
   Future<void> send([String? preset]) async {
     final text = (preset ?? input.text).trim();
@@ -90,7 +83,6 @@ class _HomeDoctorChatState extends State<HomeDoctorChat> {
       _messages.add(pending);
       input.clear();
     });
-    toBottom();
     final result = await guard(context, () => context.read<AppSession>().api.post('/consultant/chat', {
           'message': text,
           if (about != null) 'aboutUserId': about!.$1,
@@ -103,22 +95,24 @@ class _HomeDoctorChatState extends State<HomeDoctorChat> {
       busy = false;
       if (result == null) input.text = text; // 실패하면 다시 보낼 수 있게 되돌린다
     });
-    toBottom();
+    // 홈에는 최근 한마디만 보이므로 답(응급 안내 · 바로 하기 버튼 포함)은 큰 대화 화면에서 전부 보여 준다.
+    if (result != null) open('chat');
   }
 
   Future<void> agree() async {
     if (await attempt(context, () => context.read<AppSession>().api.put('/consultant/settings', {'aiConsent': true})) && mounted) setState(() => _consent = true);
   }
 
-  /// 오늘의 브리핑에서 묶음마다 첫 줄만 뽑아 닥터가 먼저 건네는 말로 만든다.
-  String? briefingSummary(String name) {
-    final sections = ((_briefing?['sections'] as List?) ?? const []).cast<Map>();
+  /// 카드에 보일 최근 한마디: 마지막 대화 → 오늘의 브리핑(묶음마다 첫 줄) → 먼저 확인할 일 → 인사.
+  String latest(List<Map> todo) {
+    if (_messages.isNotEmpty) return '${_messages.last['content']}';
     final lines = [
-      for (final section in sections)
+      for (final section in ((_briefing?['sections'] as List?) ?? const []).cast<Map>())
         if (section['key'] != 'fun' && ((section['lines'] as List?) ?? const []).isNotEmpty) '· ${(section['lines'] as List).first}',
-    ].take(4).toList();
-    if (lines.isEmpty) return null;
-    return '${name.isEmpty ? '' : '$name님, '}좋은 하루예요. 오늘 먼저 챙길 것을 정리했어요.\n${lines.join('\n')}';
+    ];
+    if (lines.isNotEmpty) return lines.take(3).join('\n');
+    if (todo.isNotEmpty) return '먼저 확인할 일: ${todo.first['title']}';
+    return '오늘 컨디션은 어떠세요? 기록을 보고 함께 살펴봐 드릴게요.';
   }
 
   void askAbout(Map relation) {
@@ -148,50 +142,26 @@ class _HomeDoctorChatState extends State<HomeDoctorChat> {
     final unread = messages.where((message) => message['readAt'] == null).length;
     final checks = (widget.consultant['checks'] as List).cast<Map>();
     final todo = checks.where((check) => check['level'] == 'action').toList();
-    final name = context.read<AppSession>().displayName;
-    final accent = Color.lerp(context.cs.primary, const Color(0xFF2BA57A), .55)!;
-    const onHero = Colors.white;
-    final soft = Colors.white.withValues(alpha: .85);
+    final onHero = context.cs.onSurface;
+    final soft = context.gp.secondaryText;
     final confirmedFamily = widget.family.where((relation) => relation['status'] == 'confirmed').toList();
 
     Widget chip(IconData icon, String label, VoidCallback onTap, {bool strong = false}) => Material(
-          color: Colors.white.withValues(alpha: strong ? .28 : .16),
-          borderRadius: BorderRadius.circular(20),
+          color: strong ? context.cs.primary.withValues(alpha: .1) : context.gp.secondaryBg,
+          borderRadius: BorderRadius.circular(16),
           child: InkWell(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, size: 16, color: onHero),
+                Icon(icon, size: 16, color: strong ? context.cs.primary : soft),
                 const SizedBox(width: 6),
-                Text(label, style: const TextStyle(color: onHero, fontSize: 13, fontWeight: FontWeight.w600)),
+                Text(label, style: TextStyle(color: strong ? context.cs.primary : onHero, fontSize: 13, fontWeight: FontWeight.w600)),
               ]),
             ),
           ),
         );
-
-    // 대화가 없을 때: 닥터 인사와 오늘 먼저 볼 것(서버 상태 확인에서 온 사실).
-    final greeting = <Widget>[
-      DoctorBubble(message: {
-        'role': 'assistant',
-        'source': 'ai',
-        'content': '${name.isEmpty ? '' : '$name님, '}안녕하세요. 오늘 컨디션은 어떠세요?\n'
-            '내 건강 기록과 가족력, 오늘 날씨를 보고 함께 고민해 드릴게요.'
-            '${todo.isEmpty ? '' : '\n\n먼저 확인할 일: ${todo.first['title']}'}',
-      }, actions: false),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-        child: Wrap(spacing: 8, runSpacing: 8, children: [
-          for (final example in const ['오늘 운동해도 괜찮을까요?', '가족력 때문에 챙길 검진이 있나요?', '요즘 잠을 설쳐요'])
-            ActionChip(
-              avatar: Icon(Icons.chat_bubble_outline, size: 16, color: context.cs.primary),
-              label: Text(example),
-              onPressed: busy ? null : () => send(example),
-            ),
-        ]),
-      ),
-    ];
 
     final (String, VoidCallback?)? notice = _configured == false
         ? ('AI 상담 연결을 준비하고 있습니다. 지금은 응급 신호 안내만 동작합니다.', null)
@@ -203,9 +173,9 @@ class _HomeDoctorChatState extends State<HomeDoctorChat> {
       padding: EdgeInsets.fromLTRB(narrow ? 12 : 16, 14, narrow ? 12 : 16, 4),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(26),
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [context.cs.primary, accent]),
-          boxShadow: [BoxShadow(color: context.cs.primary.withValues(alpha: .28), blurRadius: 24, offset: const Offset(0, 10))],
+          borderRadius: BorderRadius.circular(16),
+          color: context.cs.surface,
+          border: Border.all(color: context.gp.border),
         ),
         child: Padding(
           padding: EdgeInsets.all(narrow ? 14 : 18),
@@ -214,17 +184,17 @@ class _HomeDoctorChatState extends State<HomeDoctorChat> {
               Container(
                 padding: const EdgeInsets.all(3),
                 decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                child: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const DoctorAvatar(size: 50)),
+                child: Badge(isLabelVisible: unread > 0, label: Text('$unread'), child: const DoctorAvatar(size: 40)),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text(kDoctorName, style: TextStyle(color: onHero, fontSize: 22, fontWeight: FontWeight.w800)),
+                  Text(kDoctorName, style: TextStyle(color: onHero, fontSize: 18, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 2),
                   Text('AI 건강 컨설턴트 · 내 기록을 보고 답해요', style: TextStyle(color: soft, fontSize: 13)),
                 ]),
               ),
-              IconButton(tooltip: '대화 크게 보기', onPressed: () => open('chat'), icon: const Icon(Icons.open_in_full, color: onHero)),
+              IconButton(tooltip: '대화 크게 보기', onPressed: () => open('chat'), icon: Icon(Icons.open_in_full, size: 20, color: soft)),
             ]),
             const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 8, children: [
@@ -240,7 +210,7 @@ class _HomeDoctorChatState extends State<HomeDoctorChat> {
                 child: ListView(scrollDirection: Axis.horizontal, children: [
                   Padding(
                     padding: const EdgeInsets.only(right: 10, top: 12),
-                    child: Text('가족에 대해\n묻기', style: TextStyle(color: soft, fontSize: 11.5, height: 1.3, fontWeight: FontWeight.w600)),
+                    child: Text('가족에 대해\n묻기', style: TextStyle(color: soft, fontSize: 12, height: 1.3, fontWeight: FontWeight.w600)),
                   ),
                   for (final relation in confirmedFamily)
                     Builder(builder: (context) {
@@ -255,7 +225,7 @@ class _HomeDoctorChatState extends State<HomeDoctorChat> {
                           child: Column(children: [
                             Container(
                               padding: const EdgeInsets.all(2),
-                              decoration: BoxDecoration(shape: BoxShape.circle, color: selected ? Colors.white : Colors.white.withValues(alpha: shares ? .45 : .15)),
+                              decoration: BoxDecoration(shape: BoxShape.circle, color: selected ? context.cs.primary : context.gp.secondaryBg),
                               child: Opacity(
                                 opacity: shares ? 1 : .55,
                                 child: Avatar(name: '${(relation['to'] as Map?)?['name'] ?? '?'}', url: (relation['to'] as Map?)?['avatarUrl'] as String?, size: 38),
@@ -266,7 +236,7 @@ class _HomeDoctorChatState extends State<HomeDoctorChat> {
                               if (!shares) Icon(Icons.lock_outline, size: 10, color: soft),
                               Flexible(
                                 child: Text(relationLabel(relation), maxLines: 1, overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(color: onHero, fontSize: 11, fontWeight: selected ? FontWeight.w800 : FontWeight.w500)),
+                                    style: TextStyle(color: onHero, fontSize: 12, fontWeight: selected ? FontWeight.w600 : FontWeight.w500)),
                               ),
                             ]),
                           ]),
@@ -277,41 +247,35 @@ class _HomeDoctorChatState extends State<HomeDoctorChat> {
               ),
             ],
             const SizedBox(height: 14),
-            Container(
-              height: narrow ? 340 : 400,
-              decoration: BoxDecoration(color: context.cs.surface, borderRadius: BorderRadius.circular(20)),
-              clipBehavior: Clip.antiAlias,
-              child: _configured == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : ListView(controller: scroll, padding: const EdgeInsets.only(bottom: 14), children: [
-                      if (notice != null)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
-                          child: Container(
-                            padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-                            decoration: BoxDecoration(color: context.cs.primary.withValues(alpha: .07), borderRadius: BorderRadius.circular(12)),
-                            child: Row(children: [
-                              Icon(notice.$2 == null ? Icons.cloud_off_outlined : Icons.privacy_tip_outlined, size: 20, color: context.cs.primary),
-                              const SizedBox(width: 10),
-                              Expanded(child: Text(notice.$1, style: const TextStyle(fontSize: 12.5, height: 1.45))),
-                              if (notice.$2 != null) TextButton(onPressed: notice.$2, child: const Text('동의')),
-                            ]),
-                          ),
-                        ),
-                      if (briefingSummary(name) case final summary?)
-                        DoctorBubble(message: {'role': 'assistant', 'source': 'ai', 'content': summary}),
-                      if (_messages.isEmpty) ...greeting else for (final message in _messages) DoctorBubble(message: message),
-                      if (busy)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                          child: Row(children: [
-                            const DoctorAvatar(size: 28),
-                            const SizedBox(width: 10),
-                            Text('닥터가 기록을 살펴보는 중…', style: TextStyle(color: context.gp.secondaryText)),
-                          ]),
-                        ),
-                    ]),
-            ),
+            if (notice != null) ...[
+              Row(children: [
+                Expanded(child: Text(notice.$1, style: TextStyle(fontSize: 13, height: 1.45, color: soft))),
+                if (notice.$2 != null) TextButton(onPressed: notice.$2, child: const Text('동의')),
+              ]),
+              const SizedBox(height: 8),
+            ],
+            if (busy)
+              Row(children: [
+                const DoctorAvatar(size: 28),
+                const SizedBox(width: 10),
+                Text('닥터가 기록을 살펴보는 중…', style: TextStyle(color: soft)),
+              ])
+            else if (_messages.isNotEmpty && _messages.last['source'] == 'safety')
+              // 응급 안내는 줄이지 않고 119 · 109 전화 버튼까지 그대로 둔다.
+              DoctorBubble(message: _messages.last)
+            else
+              Material(
+                color: context.gp.secondaryBg,
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => open('chat'),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(latest(todo), maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, height: 1.5)),
+                  ),
+                ),
+              ),
             const SizedBox(height: 12),
             if (about != null)
               Padding(
@@ -328,8 +292,8 @@ class _HomeDoctorChatState extends State<HomeDoctorChat> {
               padding: const EdgeInsets.fromLTRB(18, 4, 6, 4),
               decoration: BoxDecoration(
                 color: context.cs.surface,
-                borderRadius: BorderRadius.circular(30),
-                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .12), blurRadius: 10, offset: const Offset(0, 3))],
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: context.gp.border),
               ),
               child: Row(children: [
                 Expanded(
@@ -342,7 +306,7 @@ class _HomeDoctorChatState extends State<HomeDoctorChat> {
                     onSubmitted: (_) => send(),
                     style: const TextStyle(fontSize: 16),
                     decoration: const InputDecoration(
-                      hintText: '닥터에게 건강 고민을 물어보세요',
+                      hintText: '건강 고민 물어보기',
                       counterText: '',
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
@@ -351,19 +315,19 @@ class _HomeDoctorChatState extends State<HomeDoctorChat> {
                     ),
                   ),
                 ),
-                VoiceButton(color: context.cs.primary, onText: (words) => input.text = words),
+                VoiceButton(color: soft, onText: (words) => input.text = words),
                 const SizedBox(width: 2),
                 IconButton.filled(
                   tooltip: '보내기',
                   iconSize: 22,
-                  style: IconButton.styleFrom(backgroundColor: context.cs.primary, minimumSize: const Size(48, 48)),
+                  style: IconButton.styleFrom(backgroundColor: context.gp.fill, minimumSize: const Size(48, 48)),
                   onPressed: busy ? null : send,
                   icon: const Icon(Icons.arrow_upward, color: Colors.white),
                 ),
               ]),
             ),
             const SizedBox(height: 8),
-            Text('진단이 아닙니다 · 응급하면 119, 마음이 힘들면 109', textAlign: TextAlign.center, style: TextStyle(color: soft, fontSize: 11.5)),
+            Text('진단이 아닙니다 · 응급하면 119, 마음이 힘들면 109', textAlign: TextAlign.center, style: TextStyle(color: soft, fontSize: 12)),
           ]),
         ),
       ),

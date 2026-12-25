@@ -203,7 +203,7 @@ class _ContactSyncState extends State<_ContactSync> {
             ],
           ),
         const SizedBox(height: 8),
-        Text("'초대 기록'은 초대한 시각만 남깁니다. 실제 문자나 카카오톡은 보내지 않습니다.", style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+        Text("'초대 기록'은 초대한 시각만 남깁니다. 실제 문자나 카카오톡은 보내지 않습니다.", style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
       ],
     );
   }

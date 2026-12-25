@@ -55,7 +55,7 @@ class TopMenuActions extends StatelessWidget {
           onPressed: () => chats.setView(view),
           icon: Badge(
             isLabelVisible: view == 'alerts' && chats.doctorUnread + chats.monitorUnread > 0,
-            backgroundColor: chats.monitorUnread > 0 ? const Color(0xFFE5484D) : null,
+            backgroundColor: chats.monitorUnread > 0 ? alertRed : null,
             label: Text('${chats.doctorUnread + chats.monitorUnread}'),
             child: Icon(icon),
           ),
@@ -99,8 +99,8 @@ class Inbox extends StatelessWidget {
                     isDense: true,
                     filled: true,
                     fillColor: context.gp.secondaryBg,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
-                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
+                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
                   ),
                 ),
               ),
@@ -120,7 +120,7 @@ class Inbox extends StatelessWidget {
                 ? const SizedBox.shrink()
                 : Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-                    child: Text(status, style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+                    child: Text(status, style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
                   ),
           ),
           Expanded(
@@ -146,8 +146,16 @@ class Inbox extends StatelessWidget {
   }
 }
 
-class MainMenuButton extends StatelessWidget {
+class MainMenuButton extends StatefulWidget {
   const MainMenuButton({super.key});
+
+  @override
+  State<MainMenuButton> createState() => _MainMenuButtonState();
+}
+
+class _MainMenuButtonState extends State<MainMenuButton> {
+  /// 더보기를 펼쳤는지. 옆으로 뜨는 하위 메뉴는 휴대폰에서 열리지 않아 같은 목록 안에서 펼친다.
+  bool more = false;
 
   @override
   Widget build(BuildContext context) {
@@ -156,7 +164,7 @@ class MainMenuButton extends StatelessWidget {
     return MenuAnchor(
       alignmentOffset: const Offset(0, 4),
       style: MenuStyle(
-        shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+        shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
         padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 6)),
       ),
       builder: (context, controller, _) => IconButton(
@@ -183,18 +191,20 @@ class MainMenuButton extends StatelessWidget {
             onPressed: () => chats.setView(key),
             child: Text(label),
           ),
-        SubmenuButton(
+        MenuItemButton(
+          closeOnActivate: false,
           leadingIcon: const Icon(Icons.more_horiz, size: 21),
-          menuChildren: [
-            for (final (key, label, icon) in moreMenuViews)
-              MenuItemButton(
-                leadingIcon: Icon(icon, size: 21, color: chats.view == key ? context.cs.primary : null),
-                onPressed: () => chats.setView(key),
-                child: Text(label),
-              ),
-          ],
-          child: const Text('더보기'),
+          trailingIcon: Icon(more ? Icons.expand_less : Icons.expand_more, size: 20),
+          onPressed: () => setState(() => more = !more),
+          child: Text(more ? '접기' : '더보기'),
         ),
+        if (more)
+          for (final (key, label, icon) in moreMenuViews)
+            MenuItemButton(
+              leadingIcon: Icon(icon, size: 21, color: chats.view == key ? context.cs.primary : null),
+              onPressed: () => chats.setView(key),
+              child: Text(label),
+            ),
         const Divider(height: 12),
         const Padding(padding: EdgeInsets.fromLTRB(14, 2, 14, 6), child: HumanAidMark(size: 20)),
       ],
@@ -217,7 +227,7 @@ class _ChatItem extends StatelessWidget {
     final members = (chat['members'] as List?)?.cast<Map>() ?? const [];
     final name = chatName(chat);
     return Material(
-      color: selected ? context.cs.primary : Colors.transparent,
+      color: selected ? context.gp.fill : Colors.transparent,
       child: InkWell(
         onTap: () => chats.selectChat(id),
         child: Padding(
@@ -261,7 +271,7 @@ class _ChatItem extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text('$unread',
-                            style: TextStyle(color: selected ? context.cs.primary : Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+                            style: TextStyle(color: selected ? context.gp.fill : Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
                       )
                     else if (chats.pinned.contains(id))
                       Padding(
@@ -339,7 +349,7 @@ class _NewConversationDialogState extends State<NewConversationDialog> {
           ),
           const SizedBox(height: 8),
           Text('그룹 대화는 이메일을 쉼표로 구분해 입력하세요. 참여자는 먼저 계정을 만들어야 합니다.',
-              style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+              style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
           if (group) ...[
             const SizedBox(height: 12),
             TextField(controller: title, maxLength: 80, decoration: const InputDecoration(labelText: '그룹 이름', counterText: '')),

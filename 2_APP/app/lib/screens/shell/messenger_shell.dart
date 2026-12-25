@@ -93,23 +93,23 @@ class MessengerShell extends StatelessWidget {
 }
 
 /// 메뉴 화면의 머리글(웹 PassViews의 title·subtitle과 같은 글).
-const _views = <String, (String?, String, String)>{
-  'home': (null, kAppName, kAppSubtitle),
-  'consultant': (null, 'AI 컨설턴트 닥터', '닥터가 보내는 추천과 상태 확인 메시지를 봅니다.'),
-  'saved': ('SAVED', '저장 항목', '나에게 보내기 대화를 모았습니다.'),
-  'contacts': ('DIRECT CONVERSATIONS', '연락처', '1:1 대화를 나눈 가입자만 표시합니다.'),
-  'feed': (null, '소식', '인증된 관계의 소식을 모아 봅니다.'),
-  'relations': (null, '관계 네트워크', '가족·친구·학급·직장·그룹을 그래프로 연결하고, 촌수와 연결 경로를 확인합니다.'),
-  'myid': (null, '내 신분 카드 · 증명서', '본인 카드와 수락된 관계로 발급한 증명서를 관리합니다.'),
-  'points': (null, '포인트 · 신뢰 정원', '실제 활동 기록으로 쌓이는 포인트입니다.'),
-  'healthcare': (null, '헬스케어', '건강정보·바이탈·일지·복약·진료 기록과 가족력·권장 검진·유전 상담을 한곳에서 관리합니다.'),
-  'notices': (null, '공지', '헬스케어커넥트 공지사항입니다.'),
-  'payments': (null, '결제', '결제 시험과 결제 내역을 봅니다.'),
-  'family': (null, '가족', '가족을 지키고(안심 케어), 혈연 · 지역 관계를 관리합니다.'),
-  'alerts': (null, '알림', '닥터의 추천과 가족 위험 신호를 한곳에서 봅니다.'),
-  'guardian': (null, '안심 케어', '부모님 · 자녀 · 위험 질환이 있는 가족의 위치와 건강 위험 신호를 실시간으로 받습니다.'),
-  'support': (null, '고객센터', '문의를 남기고 접수 내역을 확인합니다.'),
-  'settings': ('PREFERENCES / LOCAL', '설정', '앱 화면과 이 브라우저의 표시 옵션을 관리합니다.'),
+const _views = <String, (String, String)>{
+  'home': (kAppName, kAppSubtitle),
+  'consultant': ('AI 컨설턴트 닥터', '닥터가 보내는 추천과 상태 확인 메시지를 봅니다.'),
+  'saved': ('저장 항목', '나에게 보내기 대화를 모았습니다.'),
+  'contacts': ('연락처', '1:1 대화를 나눈 가입자만 표시합니다.'),
+  'feed': ('소식', '인증된 관계의 소식을 모아 봅니다.'),
+  'relations': ('관계 네트워크', '가족·친구·학급·직장·그룹을 그래프로 연결하고, 촌수와 연결 경로를 확인합니다.'),
+  'myid': ('내 신분 카드 · 증명서', '본인 카드와 수락된 관계로 발급한 증명서를 관리합니다.'),
+  'points': ('포인트 · 신뢰 정원', '실제 활동 기록으로 쌓이는 포인트입니다.'),
+  'healthcare': ('헬스케어', '건강정보·바이탈·일지·복약·진료 기록과 가족력·권장 검진·유전 상담을 한곳에서 관리합니다.'),
+  'notices': ('공지', '헬스케어커넥트 공지사항입니다.'),
+  'payments': ('결제', '결제 시험과 결제 내역을 봅니다.'),
+  'family': ('가족', '가족을 지키고(안심 케어), 혈연 · 지역 관계를 관리합니다.'),
+  'alerts': ('알림', '닥터의 추천과 가족 위험 신호를 한곳에서 봅니다.'),
+  'guardian': ('안심 케어', '부모님 · 자녀 · 위험 질환이 있는 가족의 위치와 건강 위험 신호를 실시간으로 받습니다.'),
+  'support': ('고객센터', '문의를 남기고 접수 내역을 확인합니다.'),
+  'settings': ('설정', '프로필 · 보안 · 화면 · 데이터를 관리합니다.'),
 };
 
 /// 서브 메뉴(하단 메뉴): 건강 홈 · 대화 · 자주 쓰는 화면. 나머지는 ☰ 메뉴에 있다.
@@ -159,7 +159,7 @@ class _SubMenu extends StatelessWidget {
                             height: 50,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: primary,
+                              color: context.gp.fill,
                               boxShadow: [BoxShadow(color: primary.withValues(alpha: .35), blurRadius: 10, offset: const Offset(0, 3))],
                             ),
                             child: const Icon(Icons.add, color: Colors.white, size: 30),
@@ -186,11 +186,12 @@ class _SubMenu extends StatelessWidget {
                           height: 30,
                           decoration: BoxDecoration(
                             color: chats.view == view ? primary.withValues(alpha: .14) : Colors.transparent,
-                            borderRadius: BorderRadius.circular(15),
+                            borderRadius: BorderRadius.circular(999),
                           ),
+                          alignment: Alignment.center,
                           child: Badge(
                             isLabelVisible: (view == 'chats' && unread > 0) || (view == 'family' && chats.monitorUnread > 0),
-                            backgroundColor: view == 'family' ? const Color(0xFFE5484D) : null,
+                            backgroundColor: view == 'family' ? alertRed : null,
                             label: Text('${view == 'family' ? chats.monitorUnread : unread}'),
                             child: Icon(chats.view == view ? activeIcon : icon, size: 22, color: chats.view == view ? primary : context.gp.secondaryText),
                           ),
@@ -205,8 +206,8 @@ class _SubMenu extends StatelessWidget {
                               label,
                               maxLines: 1,
                               style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: chats.view == view ? FontWeight.w700 : FontWeight.w500,
+                                fontSize: 12,
+                                fontWeight: chats.view == view ? FontWeight.w600 : FontWeight.w500,
                                 color: chats.view == view ? primary : context.gp.secondaryText,
                               ),
                             ),
@@ -304,11 +305,11 @@ class _Workspace extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final chats = context.watch<MessengerController>();
-    final (kicker, title, subtitle) = _views[view] ?? (null, view, '');
+    final (title, subtitle) = _views[view] ?? (view, '');
     final Widget? trailing = switch (view) {
       'saved' => CountChip('${chats.conversations.where((chat) => chat['kind'] == 'self').length}'),
       'contacts' => CountChip('${chats.conversations.where((chat) => chat['kind'] == 'direct').length}명'),
-      'settings' when wide => const CountChip('● 저장됨'),
+      'settings' when wide => const CountChip('저장됨'),
       _ => null,
     };
     final Widget content = switch (view) {
@@ -332,7 +333,6 @@ class _Workspace extends StatelessWidget {
     // 휴대폰: 앱 상단바(제목만). 하단 메뉴로 연 화면은 뒤로 화살표 없이, ☰ 메뉴로 연 화면만 홈으로 돌아가는 화살표.
     // 하단 메뉴 화면의 상단바 왼쪽에는 ☰ 메뉴(나머지 화면·설정·로그아웃)를 둔다.
     final top = WorkspaceHeader(
-            kicker: kicker,
             title: title,
             subtitle: subtitle,
             // 오른쪽: 화면별 표시 + 상단 메뉴바(공지 · 설정 · 결제). 넓은 화면은 대화 목록 머리글에 있다.

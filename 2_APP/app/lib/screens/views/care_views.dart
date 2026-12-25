@@ -16,9 +16,9 @@ import 'checkups_view.dart';
 
 Color levelColor(BuildContext context, String? level) => switch (level) {
       'high' => context.gp.danger,
-      'low' => const Color(0xFF4C7FE8),
-      'caution' => const Color(0xFFE89A2E),
-      _ => const Color(0xFF2BA57A),
+      'low' => context.gp.low,
+      'caution' => context.gp.caution,
+      _ => context.gp.good,
     };
 
 class _LevelChip extends StatelessWidget {
@@ -31,8 +31,8 @@ class _LevelChip extends StatelessWidget {
     final color = levelColor(context, level);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(10)),
-      child: Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: color)),
+      decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(999)),
+      child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color)),
     );
   }
 }
@@ -201,19 +201,19 @@ class _VitalsTabState extends State<VitalsTab> {
                             border: Border.all(color: type == key ? context.cs.primary : Colors.transparent),
                           ),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(_vitalLabels[key]!, style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+                            Text(_vitalLabels[key]!, style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
                             const SizedBox(height: 2),
                             if (latest[key] == null)
                               Text('기록 없음 · 눌러서 입력', style: TextStyle(fontSize: 13, color: context.cs.primary))
                             else ...[
                               Text.rich(TextSpan(children: [
-                                TextSpan(text: vitalValue(latest[key]!), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                                TextSpan(text: vitalValue(latest[key]!), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                                 TextSpan(text: ' ${latest[key]!['unit']}', style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
                               ])),
                               const SizedBox(height: 4),
                               _LevelChip('${(latest[key]!['assessment'] as Map)['label']}', (latest[key]!['assessment'] as Map)['level'] as String?),
                               const SizedBox(height: 4),
-                              Text(dateTimeShort(latest[key]!['measuredAt']), style: TextStyle(fontSize: 11.5, color: context.gp.secondaryText)),
+                              Text(dateTimeShort(latest[key]!['measuredAt']), style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
                             ],
                           ]),
                         ),
@@ -252,13 +252,13 @@ class _VitalsTabState extends State<VitalsTab> {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(children: [
-                    SizedBox(width: 92, child: Text(dateTimeShort(vital['measuredAt']), style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText))),
+                    SizedBox(width: 92, child: Text(dateTimeShort(vital['measuredAt']), style: TextStyle(fontSize: 13, color: context.gp.secondaryText))),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text.rich(TextSpan(children: [
                           TextSpan(text: '${vitalValue(vital)} ${vital['unit']}', style: const TextStyle(fontWeight: FontWeight.w600)),
                           if (vital['context'] != null)
-                            TextSpan(text: ' · ${_glucoseContexts[vital['context']] ?? vital['context']}', style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+                            TextSpan(text: ' · ${_glucoseContexts[vital['context']] ?? vital['context']}', style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
                         ])),
                         const SizedBox(height: 3),
                         _LevelChip('${(vital['assessment'] as Map)['label']}', (vital['assessment'] as Map)['level'] as String?),
@@ -460,7 +460,7 @@ class _JournalTabState extends State<JournalTab> {
               for (final (key, label, low, high) in _scales) ...[
                 Row(children: [
                   SizedBox(width: 56, child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600))),
-                  Text(low, style: TextStyle(fontSize: 11.5, color: context.gp.secondaryText)),
+                  Text(low, style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Wrap(alignment: WrapAlignment.center, spacing: 4, children: [
@@ -474,7 +474,7 @@ class _JournalTabState extends State<JournalTab> {
                     ]),
                   ),
                   const SizedBox(width: 4),
-                  Text(high, style: TextStyle(fontSize: 11.5, color: context.gp.secondaryText)),
+                  Text(high, style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
                 ]),
                 const SizedBox(height: 6),
               ],
@@ -653,7 +653,7 @@ class _MedicationsTabState extends State<MedicationsTab> {
                           if ('${med['purpose'] ?? ''}'.isNotEmpty) '${med['purpose']}',
                           if (med['startDate'] != null || med['endDate'] != null) '${med['startDate'] ?? ''} ~ ${med['endDate'] ?? ''}',
                         ].join(' · '),
-                        style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText),
+                        style: TextStyle(fontSize: 13, color: context.gp.secondaryText),
                       ),
                       if (med['adherence'] != null)
                         Padding(
@@ -823,7 +823,7 @@ class _VisitsTabState extends State<VisitsTab> {
                     Text('${visit['visitDate']} · ${visit['hospital']}${'${visit['department'] ?? ''}'.isEmpty ? '' : ' ${visit['department']}'}',
                         style: const TextStyle(fontWeight: FontWeight.w600)),
                     if ('${visit['diagnosis'] ?? ''}'.isNotEmpty) Text('진단: ${visit['diagnosis']}'),
-                    if ('${visit['doctor'] ?? ''}'.isNotEmpty) Text('의사: ${visit['doctor']}', style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+                    if ('${visit['doctor'] ?? ''}'.isNotEmpty) Text('의사: ${visit['doctor']}', style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
                     if ('${visit['note'] ?? ''}'.isNotEmpty) Text('${visit['note']}', style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
                   ]),
                 ),
@@ -946,7 +946,7 @@ class _AppointmentsTabState extends State<AppointmentsTab> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${dateTimeShort(item['at'])} · ${item['hospital']}${'${item['department'] ?? ''}'.isEmpty ? '' : ' ${item['department']}'}',
                         style: const TextStyle(fontWeight: FontWeight.w600)),
-                    if ('${item['purpose'] ?? ''}'.isNotEmpty) Text('${item['purpose']}', style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+                    if ('${item['purpose'] ?? ''}'.isNotEmpty) Text('${item['purpose']}', style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
                   ]),
                 ),
                 if (!next) CountChip(statusText[item['status']] ?? '${item['status']}'),
@@ -1055,13 +1055,13 @@ class _FamilyHistoryTabState extends State<FamilyHistoryTab> {
               for (final (index, entry) in risk.indexed) ...[
                 if (index > 0) const Divider(height: 20),
                 Row(children: [
-                  Expanded(child: Text('${entry['condition']}', style: const TextStyle(fontWeight: FontWeight.w700))),
+                  Expanded(child: Text('${entry['condition']}', style: const TextStyle(fontWeight: FontWeight.w600))),
                   _LevelChip(levels[entry['level']]!.$1, levels[entry['level']]!.$2),
                 ]),
                 const SizedBox(height: 4),
                 Text(
                   '1차 가족 ${(entry['counts'] as Map)['first']}명 · 2차 ${(entry['counts'] as Map)['second']}명 · 3차 ${(entry['counts'] as Map)['third']}명',
-                  style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText),
+                  style: TextStyle(fontSize: 13, color: context.gp.secondaryText),
                 ),
                 const SizedBox(height: 6),
                 Wrap(spacing: 6, runSpacing: 6, children: [
@@ -1144,7 +1144,7 @@ class ScreeningsTab extends StatelessWidget {
               for (final (index, item) in items.indexed) ...[
                 if (index > 0) const Divider(height: 20),
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(Icons.fact_check_outlined, color: context.cs.primary),
+                  Icon(Icons.fact_check_outlined, color: context.gp.secondaryText),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1152,11 +1152,11 @@ class ScreeningsTab extends StatelessWidget {
                         Text('${item['name']}', style: const TextStyle(fontWeight: FontWeight.w600)),
                         if (item['conditional'] == true) ...[const SizedBox(width: 6), const CountChip('해당 시')],
                       ]),
-                      Text('${item['when']} · ${item['who']}', style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+                      Text('${item['when']} · ${item['who']}', style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
                       if (item['familyNote'] != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
-                          child: Text('${item['familyNote']}', style: TextStyle(fontSize: 12.5, color: levelColor(context, 'caution'))),
+                          child: Text('${item['familyNote']}', style: TextStyle(fontSize: 13, color: levelColor(context, 'caution'))),
                         ),
                     ]),
                   ),

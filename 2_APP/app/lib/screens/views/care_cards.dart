@@ -61,6 +61,7 @@ class ResultCard extends StatelessWidget {
     this.level,
     this.action = '입력하기',
     this.empty = false,
+    this.lead = true,
     this.onTap,
     this.children = const [],
   });
@@ -72,6 +73,9 @@ class ResultCard extends StatelessWidget {
   final String? level;
   final String action;
   final bool empty;
+
+  /// 비어 있을 때 채움 버튼을 쓸지. 한 화면에 빈 카드가 여럿이면 맨 앞 하나만 true로 둔다.
+  final bool lead;
   final VoidCallback? onTap;
   final List<Widget> children;
 
@@ -91,12 +95,12 @@ class ResultCard extends StatelessWidget {
                 Container(
                   width: 32,
                   height: 32,
-                  decoration: BoxDecoration(color: context.cs.primary.withValues(alpha: .1), borderRadius: BorderRadius.circular(9)),
-                  child: Icon(icon, size: 19, color: context.cs.primary),
+                  decoration: BoxDecoration(color: context.gp.secondaryBg, borderRadius: BorderRadius.circular(8)),
+                  child: Icon(icon, size: 18, color: context.gp.secondaryText),
                 ),
                 const SizedBox(width: 10),
               ],
-              Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14.5))),
+              Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14))),
               if (status != null && !compact) _StatusChip(status!, level),
             ]),
             if (status != null && compact) ...[const SizedBox(height: 8), _StatusChip(status!, level)],
@@ -104,17 +108,17 @@ class ResultCard extends StatelessWidget {
             if (empty)
               Text(detail ?? '아직 기록이 없습니다', style: TextStyle(color: context.gp.secondaryText, height: 1.4))
             else ...[
-              if (value != null) Text(value!, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis),
+              if (value != null) Text(value!, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis),
               if (detail != null) ...[
                 const SizedBox(height: 3),
-                Text(detail!, style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText, height: 1.4), maxLines: 2, overflow: TextOverflow.ellipsis),
+                Text(detail!, style: TextStyle(fontSize: 14, color: context.gp.secondaryText, height: 1.4), maxLines: 2, overflow: TextOverflow.ellipsis),
               ],
             ],
             ...children,
-            // 버튼 규칙: 비어 있는 카드는 주 행동을 파란 채움 버튼 1개로, 기록이 있으면 글자 버튼(동사)으로.
+            // 버튼 규칙: 화면에서 가장 먼저 할 빈 카드 하나만 채움 버튼, 나머지는 글자 버튼(동사)으로.
             if (onTap != null && action.isNotEmpty) ...[
               const SizedBox(height: 10),
-              if (empty)
+              if (empty && lead)
                 SizedBox(
                   width: double.infinity,
                   child: FilledButton(
@@ -124,9 +128,8 @@ class ResultCard extends StatelessWidget {
                   ),
                 )
               else
-                Row(children: [
-                  const Spacer(),
-                  Flexible(child: Text(action, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: context.cs.primary))),
+                Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                  Flexible(child: Text(empty && action == '수정하기' ? '입력하기' : action, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.cs.primary))),
                   Icon(Icons.chevron_right, size: 18, color: context.cs.primary),
                 ]),
             ],
@@ -147,8 +150,8 @@ class _StatusChip extends StatelessWidget {
     final color = levelColor(context, level);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
-      child: Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: color)),
+      decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(999)),
+      child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color)),
     );
   }
 }
@@ -179,6 +182,7 @@ class CareHub extends StatelessWidget {
       load: () async => ((await api.get('/care/overview') as Map)['cards'] as List).cast<Map>(),
       builder: (context, cards, _) {
         final byKey = {for (final card in cards) '${card['key']}': card};
+        final first = careItems.where((item) => byKey[item.$1]?['empty'] == true).firstOrNull?.$1;
         return ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 32), children: [
           ContentWidth(
             maxWidth: 980,
@@ -186,7 +190,7 @@ class CareHub extends StatelessWidget {
               const TodayMoveCard(),
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-                child: Text('항목을 누르면 결과를 보고, 결과 카드를 누르면 기록을 입력합니다.', style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+                child: Text('카드를 누르면 결과를 보고 새로 기록할 수 있습니다.', style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
               ),
               CardGrid(minWidth: 165, children: [
                 for (final (key, title, icon) in careItems)
@@ -194,6 +198,7 @@ class CareHub extends StatelessWidget {
                     title: title,
                     icon: icon,
                     empty: byKey[key]?['empty'] == true,
+                    lead: key == first,
                     value: byKey[key]?['value'] as String?,
                     detail: byKey[key]?['detail'] as String?,
                     status: (byKey[key]?['status'] as Map?)?['label'] as String?,

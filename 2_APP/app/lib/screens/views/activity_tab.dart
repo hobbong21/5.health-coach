@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/health_sync.dart';
 import '../../core/session.dart';
+import '../../core/format.dart';
 import '../../core/theme.dart';
 import '../../widgets/charts.dart';
 import '../../widgets/common.dart';
@@ -46,7 +47,7 @@ class _ActivityTabState extends State<ActivityTab> {
       detail: shown == null
           ? '걸음 수 · 활동 시간 · 수면을 직접 적거나 휴대폰 건강 데이터에서 가져오세요'
           : '활동 ${shown['activeMinutes'] ?? '-'}분 · 수면 ${sleepText(shown['sleepMinutes'] as num?)}',
-      value: shown?['steps'] == null ? (shown == null ? null : '걸음 -') : '${shown!['steps']}보',
+      value: shown?['steps'] == null ? (shown == null ? null : '걸음 -') : '${comma(shown!['steps'] as num)}보',
       status: shown == null ? null : ((shown['sources'] as List).any((source) => source != 'manual') ? '휴대폰' : '직접 입력'),
       level: 'normal',
       action: '입력 · 가져오기',
@@ -216,11 +217,11 @@ class _DayRow extends StatelessWidget {
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Text(steps == null ? '걸음 -' : '${steps.toInt()}보', style: const TextStyle(fontWeight: FontWeight.w600)),
+            Text(steps == null ? '걸음 -' : '${comma(steps)}보', style: const TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(width: 10),
             Expanded(
               child: Text('활동 ${day['activeMinutes'] ?? '-'}분 · 수면 ${sleepText(day['sleepMinutes'] as num?)}',
-                  overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+                  overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
             ),
           ]),
           const SizedBox(height: 6),
@@ -231,7 +232,7 @@ class _DayRow extends StatelessWidget {
         ]),
       ),
       const SizedBox(width: 8),
-      Text(from, style: TextStyle(fontSize: 11.5, color: context.gp.secondaryText)),
+      Text(from, style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
       if (onDelete != null) IconButton(tooltip: '직접 입력 지우기', icon: const Icon(Icons.close, size: 18), onPressed: onDelete),
     ]);
   }
@@ -293,7 +294,7 @@ class _ActivityCharts extends StatelessWidget {
             ),
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text('세로 눈금: 150분. 숨이 찰 정도의 운동 시간 합(이번 주는 오늘까지).', style: TextStyle(fontSize: 11.5, color: context.gp.secondaryText)),
+            child: Text('세로 눈금: 150분. 숨이 찰 정도의 운동 시간 합(이번 주는 오늘까지).', style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
           ),
         ]),
       if (sleep.length >= 2)
@@ -364,7 +365,7 @@ class _WearableSection extends StatelessWidget {
                   for (final (icon, label) in facts(day))
                     Text.rich(TextSpan(children: [
                       WidgetSpan(alignment: PlaceholderAlignment.middle, child: Padding(padding: const EdgeInsets.only(right: 3), child: Icon(icon, size: 14, color: context.cs.primary))),
-                      TextSpan(text: label, style: const TextStyle(fontSize: 12.5)),
+                      TextSpan(text: label, style: const TextStyle(fontSize: 13)),
                     ])),
                 ]),
               ),

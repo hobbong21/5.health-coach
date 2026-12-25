@@ -47,8 +47,12 @@ const familyTiers = {
 const audiences = {'friends': '친구', 'extended': '친구의 친구', 'public': '전체'};
 
 /// 생년월일 6자리(YYMMDD)를 읽기 좋게.
+/// 9139 → 9,139
+String comma(num value) => value.round().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+$)'), (_) => ',');
+
 String birthText(dynamic value) {
   final text = '${value ?? ''}';
+  if (RegExp(r'^\d{8}$').hasMatch(text)) return '${text.substring(0, 4)}. ${text.substring(4, 6)}. ${text.substring(6)}.';
   if (text.length != 6) return text;
   return '${text.substring(0, 2)}. ${text.substring(2, 4)}. ${text.substring(4, 6)}.';
 }

@@ -95,8 +95,7 @@ class SettingsView extends StatelessWidget {
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader(this.kicker, this.title, this.description);
-  final String kicker;
+  const _SectionHeader(this.title, this.description);
   final String title;
   final String description;
 
@@ -104,8 +103,7 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(kicker, style: TextStyle(fontSize: 11, letterSpacing: .8, fontWeight: FontWeight.w600, color: context.cs.primary)),
-          Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+          Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
           const SizedBox(height: 2),
           Text(description, style: TextStyle(color: context.gp.secondaryText)),
         ]),
@@ -143,7 +141,7 @@ class _Note extends StatelessWidget {
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(Icons.info_outline, size: 16, color: context.gp.secondaryText),
           const SizedBox(width: 6),
-          Expanded(child: Text(text, style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText))),
+          Expanded(child: Text(text, style: TextStyle(fontSize: 14, color: context.gp.secondaryText))),
         ]),
       );
 }
@@ -191,7 +189,7 @@ class _ProfileState extends State<_Profile> {
   Widget build(BuildContext context) {
     final session = context.watch<AppSession>();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const _SectionHeader('YOUR IDENTITY', '프로필', '계정 표시 이름은 서버에, 소개 문구는 브라우저에 저장합니다.'),
+      const _SectionHeader('프로필', '가족과 친구에게 보이는 이름 · 사진과 소개를 바꿉니다.'),
       Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -201,7 +199,7 @@ class _ProfileState extends State<_Profile> {
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(session.displayName, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                  Text(session.displayName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                   Text('${session.user['email'] ?? '로그인 필요'}', style: TextStyle(color: context.gp.secondaryText)),
                 ]),
               ),
@@ -210,7 +208,7 @@ class _ProfileState extends State<_Profile> {
             const SizedBox(height: 16),
             LabeledField(label: '표시 이름', controller: name, maxLength: 32),
             LabeledField(label: '소개', controller: bio, maxLength: 100, maxLines: 3),
-            FormFooter(note: '이름은 계정 데이터베이스, 소개는 이 브라우저에 저장됩니다.', actions: [SaveButton('변경 저장 →', onPressed: save)]),
+            FormFooter(note: '소개는 이 기기에만 저장됩니다.', actions: [SaveButton('변경 저장 →', onPressed: save)]),
           ]),
         ),
       ),
@@ -223,15 +221,15 @@ class _Notifications extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        _SectionHeader('PREFERENCES', '알림', '샘플 인터페이스에 표시할 알림 기본값을 설정합니다. 실제 알림은 전송되지 않습니다.'),
+        _SectionHeader('알림', '대화 알림 설정을 이 기기에 저장합니다. 대화 알림 보내기는 준비 중입니다.'),
         Card(
           child: Column(children: [
-            _Switch('notifyMessages', '개인 대화', '샘플 개인 대화의 알림 표시'),
-            _Switch('notifyGroups', '그룹 대화', '그룹 대화의 알림 표시'),
-            _Switch('notifySound', '알림 소리', '미리보기용 소리 설정 상태'),
+            _Switch('notifyMessages', '개인 대화', '1:1 대화의 새 메시지'),
+            _Switch('notifyGroups', '그룹 대화', '그룹 대화의 새 메시지'),
+            _Switch('notifySound', '알림 소리', '대화 알림이 올 때 소리'),
           ]),
         ),
-        _Note('브라우저 알림 권한을 요청하거나 소리를 재생하지 않습니다.'),
+        _Note('가족 위험 신호와 닥터 메시지는 이 설정과 관계없이 앱을 켜 둔 동안 화면에 바로 뜹니다.'),
       ]);
 }
 
@@ -242,14 +240,14 @@ class _Privacy extends StatelessWidget {
   Widget build(BuildContext context) {
     final session = context.watch<AppSession>();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const _SectionHeader('VISIBILITY', '개인정보', '샘플 프로필의 가시성 표시를 설정합니다. 실제 계정 상태에는 영향을 주지 않습니다.'),
+      const _SectionHeader('개인정보', '대화 화면의 표시를 이 기기에 저장합니다.'),
       Card(
         child: Column(children: [
-          const _Switch('showOnline', '온라인 표시', '프로필에 활동 중 상태 표시'),
-          const _Switch('readReceipts', '읽음 표시', '내 메시지 옆 확인 표시'),
+          const _Switch('showOnline', '온라인 표시', '활동 중 표시(준비 중)'),
+          const _Switch('readReceipts', '읽음 표시', '내가 보낸 메시지 옆에 확인 표시 보기'),
           ListTile(
             title: const Text('마지막 활동', style: TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: const Text('샘플 프로필에 사용할 표시 범위'),
+            subtitle: const Text('마지막으로 활동한 시각의 공개 범위(준비 중)'),
             trailing: DropdownButton<String>(
               value: session.settings['lastSeen'] == 'nobody' ? 'nobody' : 'everyone',
               underline: const SizedBox.shrink(),
@@ -265,7 +263,7 @@ class _Privacy extends StatelessWidget {
           ),
         ]),
       ),
-      const _Note('이 화면은 네트워크 요청이나 실제 개인정보 변경을 수행하지 않습니다.'),
+      const _Note('건강정보 공유는 홈 › 내 건강정보 공유에서, 위치 공유는 안심 케어에서 정합니다.'),
     ]);
   }
 }
@@ -278,7 +276,7 @@ class _Appearance extends StatelessWidget {
     final session = context.watch<AppSession>();
     final dark = session.themeMode == ThemeMode.dark;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const _SectionHeader('YOUR WORKSPACE', '화면', '색상과 목록 밀도를 조정합니다. 테마 선택은 로컬에 보존됩니다.'),
+      const _SectionHeader('화면', '색상과 대화 목록 간격을 바꿉니다. 이 기기에 저장됩니다.'),
       Card(
         child: Column(children: [
           ListTile(
@@ -307,12 +305,12 @@ class _Appearance extends StatelessWidget {
           const _Switch('compactList', '촘촘한 대화 목록', '대화 행 간격을 줄여 한 번에 더 많이 보기'),
           ListTile(
             title: const Text('색상 모드', style: TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: const Text('현재 브라우저에 저장된 테마'),
+            subtitle: const Text('밝은 화면과 어두운 화면'),
             trailing: OutlinedButton(onPressed: session.toggleTheme, child: Text(dark ? '라이트 모드' : '다크 모드')),
           ),
         ]),
       ),
-      if (dark) const _Note('다크 모드는 기존 웹과 같이 보라색 강조를 씁니다.'),
+      if (dark) const _Note('다크 모드에서는 강조 색상이 파란색으로 고정됩니다.'),
     ]);
   }
 }
@@ -324,13 +322,13 @@ class _Storage extends StatelessWidget {
   Widget build(BuildContext context) {
     final session = context.watch<AppSession>();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const _SectionHeader('SERVER + BROWSER', '데이터와 저장', '메시지·계정은 이 서버의 데이터베이스 파일에 저장됩니다.'),
+      const _SectionHeader('데이터와 저장', '내 기록이 저장되는 곳을 보고, 전체 기록을 내려받습니다.'),
       Card(
         child: ListTile(
           leading: const Icon(Icons.storage_outlined),
-          title: const Text('서버 데이터베이스', style: TextStyle(fontWeight: FontWeight.w600)),
-          subtitle: const Text('사용자, 세션, 대화, 메시지 영구 저장'),
-          trailing: const CountChip('서버측'),
+          title: const Text('내 계정과 기록', style: TextStyle(fontWeight: FontWeight.w600)),
+          subtitle: const Text('계정 · 건강 기록 · 대화는 서버에 저장됩니다.'),
+          trailing: const CountChip('서버'),
         ),
       ),
       const SizedBox(height: 10),
@@ -339,14 +337,14 @@ class _Storage extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Row(children: [
-              const Text('브라우저 표시 설정'),
+              const Text('이 기기의 화면 설정'),
               const Spacer(),
               Text('${session.settingsBytes} 바이트', style: const TextStyle(fontWeight: FontWeight.w600)),
             ]),
             const SizedBox(height: 8),
-            ClipRRect(borderRadius: BorderRadius.circular(6), child: const LinearProgressIndicator(value: .12, minHeight: 8)),
+            ClipRRect(borderRadius: BorderRadius.circular(8), child: const LinearProgressIndicator(value: .12, minHeight: 8)),
             const SizedBox(height: 6),
-            Text('테마/알림 표시 기본값과 소개 문구는 현재 브라우저에 보관됩니다.', style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+            Text('색상 · 알림 설정과 소개는 이 기기에 저장됩니다.', style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
           ]),
         ),
       ),
@@ -360,7 +358,7 @@ class _Storage extends StatelessWidget {
           onTap: () => _exportMyData(context),
         ),
       ),
-      const _Note('계정 이메일 검증과 비밀번호 재설정 메일은 메일 공급자를 설정한 뒤 활성화해야 합니다.'),
+      const _Note('이메일 확인과 비밀번호 재설정 메일은 준비 중입니다.'),
       const SizedBox(height: 14),
       OutlinedButton(
         style: OutlinedButton.styleFrom(foregroundColor: context.gp.danger, side: BorderSide(color: context.gp.danger), minimumSize: const Size.fromHeight(46)),
@@ -368,7 +366,7 @@ class _Storage extends StatelessWidget {
           await session.resetSettings();
           if (context.mounted) toast(context, '기본 설정으로 되돌렸습니다.');
         },
-        child: const Text('브라우저 표시 설정 초기화'),
+        child: const Text('이 기기의 화면 설정 초기화'),
       ),
     ]);
   }
@@ -447,7 +445,7 @@ class _SecurityState extends State<_Security> {
   @override
   Widget build(BuildContext context) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const _SectionHeader('ACCOUNT SECURITY', '보안', '간편번호, 로그인한 기기와 계정 상태를 관리합니다.'),
+      const _SectionHeader('보안', '간편번호, 로그인한 기기와 계정 상태를 관리합니다.'),
       SizedBox(
         // Loader는 자체 스크롤이 있어 바깥 목록 안에서는 내용 높이만큼만 그린다.
         child: Loader<(Map, Map, List<Map>, Map)>(
@@ -508,7 +506,7 @@ class _SecurityState extends State<_Security> {
                   leading: const Icon(Icons.shield_outlined),
                   title: Text('${me['email'] ?? session.user['email'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text('휴대폰 $masked · 가입 ${longDate(me['createdAt'])}'),
-                  trailing: const CountChip('서버측'),
+                  trailing: const CountChip('서버'),
                 ),
                 const SizedBox(height: 8),
                 LabeledField(label: '간편번호 6자리', controller: pin, obscure: true, keyboardType: TextInputType.number, maxLength: 6),
@@ -564,7 +562,7 @@ class _SecurityState extends State<_Security> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Row(children: [
-                    Expanded(child: Text(title, style: TextStyle(fontWeight: FontWeight.w600, color: context.cs.primary))),
+                    Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600))),
                     ?trailing,
                   ]),
                 ),
@@ -636,12 +634,12 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         width: 420,
         child: SingleChildScrollView(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            const Text('탈퇴하면 바로 지워집니다', style: TextStyle(fontWeight: FontWeight.w700)),
+            const Text('탈퇴하면 바로 지워집니다', style: TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             Text('건강정보 · 바이탈 · 일지 · 복약 · 검진 · 유전체 기록과 올린 파일, 관계 · 가족 공유 · 안심 케어 연결, '
                 '닥터 대화, 동의 기록. 다른 사람과 나눈 대화의 내 메시지는 내용이 지워지고 \'탈퇴한 사용자\'로 남습니다.', style: muted),
             const SizedBox(height: 10),
-            const Text('법령에 따라 남는 것', style: TextStyle(fontWeight: FontWeight.w700)),
+            const Text('법령에 따라 남는 것', style: TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             Text('결제 기록(주문명 · 금액 · 결제 번호)은 전자상거래법에 따라 결제일부터 5년 보관 뒤 자동 삭제합니다. '
                 '서버 백업본에는 최대 14일 동안 남았다가 지워집니다.', style: muted),

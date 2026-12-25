@@ -156,11 +156,11 @@ class _BriefingSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(_sectionIcons[section['key']] ?? Icons.info_outline, color: context.cs.primary, size: 22),
+        Icon(_sectionIcons[section['key']] ?? Icons.info_outline, color: context.gp.secondaryText, size: 22),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${section['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text('${section['title']}', style: const TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             for (final line in (section['lines'] as List))
               Padding(padding: const EdgeInsets.only(top: 2), child: Text('$line', style: const TextStyle(height: 1.5))),
@@ -249,7 +249,7 @@ class DoctorIntro extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('$kDoctorName · AI 건강 컨설턴트', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+              const Text('$kDoctorName · AI 건강 컨설턴트', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
               Text('내 건강정보와 가족 관계를 살펴 필요한 확인과 추천을 꾸준히 알려 드립니다.',
                   style: TextStyle(fontSize: 13, height: 1.45, color: context.gp.secondaryText)),
@@ -314,8 +314,8 @@ class _Check extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, color) = switch (check['level']) {
-      'action' => (Icons.error_outline, const Color(0xFFE89A2E)),
-      'ok' => (Icons.check_circle_outline, const Color(0xFF2BA57A)),
+      'action' => (Icons.error_outline, context.gp.caution),
+      'ok' => (Icons.check_circle_outline, context.gp.good),
       _ => (Icons.info_outline, context.cs.primary),
     };
     final action = check['action'] as String?;
@@ -365,11 +365,11 @@ class _Message extends StatelessWidget {
             ]),
             if ('${message['title'] ?? ''}'.isNotEmpty) ...[
               const SizedBox(height: 6),
-              Text('${message['title']}', style: TextStyle(fontWeight: unread ? FontWeight.w700 : FontWeight.w600)),
+              Text('${message['title']}', style: TextStyle(fontWeight: unread ? FontWeight.w600 : FontWeight.w600)),
             ],
             const SizedBox(height: 4),
             Text('${message['body']}', style: const TextStyle(height: 1.5)),
-            if (unread) Text('눌러서 읽음으로 표시', style: TextStyle(fontSize: 11.5, color: context.gp.secondaryText)),
+            if (unread) Text('눌러서 읽음으로 표시', style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
           ]),
         ),
       ]),
@@ -524,7 +524,7 @@ class _ChatTabState extends State<_ChatTab> {
                     hintText: '닥터에게 물어보기',
                     counterText: '',
                     isDense: true,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
                   ),
                 ),
               ),
@@ -535,7 +535,7 @@ class _ChatTabState extends State<_ChatTab> {
             Row(children: [
               Expanded(
                 child: Text('진단이 아닙니다 · 응급하면 119, 마음이 힘들면 109',
-                    style: TextStyle(fontSize: 11.5, color: context.gp.secondaryText)),
+                    style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
               ),
               if (messages.isNotEmpty) QuietButton('대화 지우기', onPressed: busy ? null : clear),
             ]),
@@ -561,7 +561,7 @@ class DoctorBubble extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: mine
-            ? context.cs.primary.withValues(alpha: message['pending'] == true ? .6 : 1)
+            ? context.gp.fill.withValues(alpha: message['pending'] == true ? .6 : 1)
             : safety
                 ? context.gp.danger.withValues(alpha: .1)
                 : context.cs.primary.withValues(alpha: .07),
@@ -570,7 +570,7 @@ class DoctorBubble extends StatelessWidget {
       ),
       child: safety
           ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('응급 안내', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.gp.danger)),
+              Text('응급 안내', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.gp.danger)),
               const SizedBox(height: 4),
               text,
             ])
@@ -594,7 +594,7 @@ class DoctorBubble extends StatelessWidget {
                       ActionChip(
                         visualDensity: VisualDensity.compact,
                         avatar: Icon(icon, size: 16, color: action.startsWith('call') ? context.gp.danger : context.cs.primary),
-                        label: Text(label, style: const TextStyle(fontSize: 12.5)),
+                        label: Text(label, style: const TextStyle(fontSize: 13)),
                         onPressed: () => openConsultantAction(context, action),
                       ),
                   ]),
@@ -706,7 +706,7 @@ class _Bars extends StatelessWidget {
         for (final (index, day) in dates.indexed)
           Expanded(
             child: Text(index % 2 == 1 ? '' : '${day['date']}'.substring(8),
-                textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: context.gp.secondaryText)),
+                textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
           ),
       ]),
     ]);
@@ -780,7 +780,7 @@ class _SettingsTabState extends State<_SettingsTab> {
     final current = settings;
     if (current == null) return const Center(child: CircularProgressIndicator());
     final ai = current['ai'] as Map;
-    final muted = TextStyle(fontSize: 12.5, height: 1.45, color: context.gp.secondaryText);
+    final muted = TextStyle(fontSize: 13, height: 1.45, color: context.gp.secondaryText);
     return WorkspaceList(children: [
       Section(title: '아침 브리핑', children: [
         SwitchListTile(
@@ -846,13 +846,13 @@ class _Upcoming extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 4),
               alignment: Alignment.center,
               decoration: BoxDecoration(color: context.cs.primary.withValues(alpha: .1), borderRadius: BorderRadius.circular(8)),
-              child: Text(code, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: context.cs.primary)),
+              child: Text(code, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.cs.primary)),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                Text(text, style: TextStyle(fontSize: 12.5, height: 1.45, color: context.gp.secondaryText)),
+                Text(text, style: TextStyle(fontSize: 13, height: 1.45, color: context.gp.secondaryText)),
               ]),
             ),
           ]),

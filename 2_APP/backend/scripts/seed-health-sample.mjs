@@ -22,7 +22,8 @@ const normal = (mean, sd) => mean + sd * Math.sqrt(-2 * Math.log(1 - random())) 
 const round = (value, digits = 0) => Math.round(value * 10 ** digits) / 10 ** digits;
 const kstNow = new Date(Date.now() + 9 * 3600_000);
 const day = (offset) => new Date(kstNow.getTime() - offset * 86_400_000).toISOString().slice(0, 10);
-const at = (offset, hm) => new Date(Date.parse(`${day(offset)}T${hm}:00+09:00`)).toISOString();
+// 오늘 기록이 지금보다 뒤 시각으로 들어가지 않게 한다.
+const at = (offset, hm) => new Date(Math.min(Date.now(), Date.parse(`${day(offset)}T${hm}:00+09:00`))).toISOString();
 const now = new Date().toISOString();
 
 function clear() {

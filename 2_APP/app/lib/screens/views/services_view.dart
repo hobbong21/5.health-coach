@@ -103,6 +103,7 @@ class _HealthFormState extends State<_HealthForm> {
     String v(String key, [String suffix = '']) => '${health[key] ?? ''}'.trim().isEmpty ? '' : '${health[key]}$suffix';
     List<String> parts(List<(String, String)> keys) => [for (final (key, label) in keys) if (v(key).isNotEmpty) '$label ${v(key)}'];
     final basic = [v('blood', '형'), v('sex'), v('height', 'cm'), v('weight', 'kg')].where((x) => x.isNotEmpty).join(' · ');
+    final basicEmpty = basic.isEmpty && v('birth').isEmpty;
     final medical = parts([('allergy', '알레르기'), ('meds', '복용약'), ('cond', '질환')]);
     final emergency = [v('emgName'), v('emgRel'), v('emgPhone')].where((x) => x.isNotEmpty).join(' · ');
     return WorkspaceList(children: [
@@ -112,8 +113,8 @@ class _HealthFormState extends State<_HealthForm> {
           ResultCard(
             title: '기본 정보',
             icon: Icons.badge_outlined,
-            empty: basic.isEmpty && v('birth').isEmpty,
-            detail: basic.isEmpty && v('birth').isEmpty ? '혈액형 · 성별 · 키 · 몸무게 · 생년월일을 입력하세요' : (v('birth').isEmpty ? '생년월일 미입력' : '생년월일 ${v('birth')}'),
+            empty: basicEmpty,
+            detail: basicEmpty ? '혈액형 · 성별 · 키 · 몸무게 · 생년월일을 입력하세요' : (v('birth').isEmpty ? '생년월일 미입력' : '생년월일 ${birthText(v('birth'))}'),
             value: basic.isEmpty ? null : basic,
             action: '수정하기',
             onTap: edit,
@@ -122,6 +123,7 @@ class _HealthFormState extends State<_HealthForm> {
             title: '알레르기 · 약 · 질환',
             icon: Icons.medical_information_outlined,
             empty: medical.isEmpty,
+            lead: !basicEmpty,
             detail: medical.isEmpty ? '응급 시 필요한 알레르기 · 복용약 · 기저질환을 적어 두세요' : medical.skip(1).join('\n'),
             value: medical.isEmpty ? null : medical.first,
             action: '수정하기',
@@ -131,6 +133,7 @@ class _HealthFormState extends State<_HealthForm> {
             title: '비상 연락처',
             icon: Icons.contact_phone_outlined,
             empty: emergency.isEmpty,
+            lead: !basicEmpty && medical.isNotEmpty,
             detail: emergency.isEmpty ? '응급 시 연락할 사람을 정해 두세요' : null,
             value: emergency.isEmpty ? null : emergency,
             status: emergency.isEmpty ? '없음' : null,
@@ -357,7 +360,7 @@ class _GeneticsState extends State<_Genetics> {
               const Divider(height: 24),
               Text('${advice!['advice'] ?? ''}', style: const TextStyle(height: 1.55)),
               const SizedBox(height: 8),
-              Text('${advice!['disclaimer'] ?? ''}', style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+              Text('${advice!['disclaimer'] ?? ''}', style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
             ],
           ]),
         ]);

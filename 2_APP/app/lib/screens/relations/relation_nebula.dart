@@ -664,7 +664,7 @@ class _RelationNebulaState extends State<RelationNebula> with TickerProviderStat
           const _BrandMark(),
           if (!mid) ...[
             const SizedBox(width: 8),
-            const Text('관계 성운', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+            const Text('관계 성운', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
             const SizedBox(width: 10),
             Text('${model.people.length - 1}명 · ${model.links.length}개 관계', style: TextStyle(fontSize: 12, color: nb.muted)),
           ],
@@ -979,7 +979,7 @@ class _RelationNebulaState extends State<RelationNebula> with TickerProviderStat
           radius: 10,
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           child: Text.rich(TextSpan(children: [
-            TextSpan(text: p.isMe ? '나' : p.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+            TextSpan(text: p.isMe ? '나' : p.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12)),
             TextSpan(text: '  $sub', style: TextStyle(color: nb.muted, fontSize: 12)),
           ])),
         ),
@@ -1000,7 +1000,7 @@ class _RelationNebulaState extends State<RelationNebula> with TickerProviderStat
         gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
         boxShadow: size > 40 ? [BoxShadow(color: nb.glassStrong, spreadRadius: 4), const BoxShadow(color: Color(0x261D2230), blurRadius: 20, offset: Offset(0, 6))] : null,
       ),
-      child: Text(text, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: size > 40 ? 22 : 11)),
+      child: Text(text, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: size > 40 ? 22 : 11)),
     );
   }
 
@@ -1130,7 +1130,7 @@ class _RelationNebulaState extends State<RelationNebula> with TickerProviderStat
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             _avatar(nb, p, 72),
             const SizedBox(height: 14),
-            Text(p.isMe ? '나' : p.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+            Text(p.isMe ? '나' : p.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
             const SizedBox(height: 3),
             Text(sub, style: TextStyle(fontSize: 13, color: nb.ink2)),
             if (present.isNotEmpty) ...[
@@ -1215,7 +1215,7 @@ class _RelationNebulaState extends State<RelationNebula> with TickerProviderStat
                     height: 30,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: nebulaCats[g.type]!.color, shape: BoxShape.circle),
-                    child: Text(g.name.characters.firstOrNull ?? '그', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                    child: Text(g.name.characters.firstOrNull ?? '그', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
                   ),
                   who: g.name,
                   what: '${g.kind.isNotEmpty ? g.kind : nebulaCats[g.type]!.label}${g.size != null ? ' · ${g.size}명' : ''}',
@@ -1586,7 +1586,7 @@ class _NebulaPainter extends CustomPainter {
       placed.add(Rect.fromLTRB(sx - math.max(12, s.meScreenR), sy - s.meScreenR - 2, sx + math.max(12, s.meScreenR), sy + s.meScreenR + 18));
     }
     double titlePair(double sx, double baseline, String text, String sub, Color color, double size1, double size2, {double alpha = 1}) {
-      final t1 = _text(text, size1, FontWeight.w700, _a(color, alpha));
+      final t1 = _text(text, size1, FontWeight.w600, _a(color, alpha));
       final t2 = sub.isEmpty ? null : _text(sub, size2, FontWeight.w500, _a(nb.muted, alpha));
       final width = t1.width + (t2 == null ? 0 : 8 + t2.width);
       final left = sx - width / 2;
@@ -1614,7 +1614,7 @@ class _NebulaPainter extends CustomPainter {
       var sub = '${rg.count}명${realGroups > 0 ? ' · $realGroups개 그룹' : ''}';
       final label = nebulaCats[type]!.label;
       double widthOf(String text) {
-        final w1 = _text(label, 16, FontWeight.w700, nb.ink).width;
+        final w1 = _text(label, 16, FontWeight.w600, nb.ink).width;
         return text.isEmpty ? w1 : w1 + 8 + _text(text, 11.5, FontWeight.w500, nb.muted).width;
       }
 
@@ -1656,11 +1656,11 @@ class _NebulaPainter extends CustomPainter {
       final sy = me.y * k + ty;
       final inside = s.meScreenR >= 8;
       if (inside) {
-        final t = _text('나', math.min(16, s.meScreenR * .95), FontWeight.w700, nb.meText);
+        final t = _text('나', math.min(16, s.meScreenR * .95), FontWeight.w600, nb.meText);
         t.paint(canvas, Offset(sx - t.width / 2, sy + .5 - t.height / 2));
         placed.add(Rect.fromLTRB(sx - s.meScreenR, sy - s.meScreenR, sx + s.meScreenR, sy + s.meScreenR));
       } else {
-        _haloText(canvas, '나', sx, sy + s.meScreenR + 3, 12, FontWeight.w700, nb.ink);
+        _haloText(canvas, '나', sx, sy + s.meScreenR + 3, 12, FontWeight.w600, nb.ink);
         placed.add(Rect.fromLTRB(sx - 10, sy + s.meScreenR + 3, sx + 10, sy + s.meScreenR + 18));
       }
     }
@@ -1680,7 +1680,7 @@ class _NebulaPainter extends CustomPainter {
       final sy = p.y * k + ty + sr + 3;
       final strong = p == focus;
       final size = strong ? 12.5 : 11.0;
-      final weight = strong ? FontWeight.w700 : FontWeight.w500;
+      final weight = strong ? FontWeight.w600 : FontWeight.w500;
       final color = strong ? nb.ink : (near != null && !isNear ? _a(nb.ink2, .35) : nb.ink2);
       final t = _text(p.name, size, weight, color);
       final box = Rect.fromLTRB(sx - (t.width + 6) / 2, sy, sx + (t.width + 6) / 2, sy + (strong ? 16 : 14));

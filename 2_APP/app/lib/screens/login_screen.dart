@@ -225,13 +225,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     const Center(child: HumanAidLogo(size: 112)),
                     const SizedBox(height: 20),
-                    const Text(kAppName, textAlign: TextAlign.center, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700)),
+                    const Text(kAppName, textAlign: TextAlign.center, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 4),
-                    Text(kAppSubtitle, textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: context.cs.primary)),
+                    Text(kAppSubtitle, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: context.cs.primary)),
                     const SizedBox(height: 2),
-                    Text('by 휴먼에이드 HumanAiD', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+                    Text('by 휴먼에이드 HumanAiD', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
                     const SizedBox(height: 10),
-                    Text(config.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+                    Text(config.title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 6),
                     Text(config.subtitle, textAlign: TextAlign.center, style: TextStyle(color: context.gp.secondaryText)),
                     const SizedBox(height: 24),
@@ -244,7 +244,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     if (error != null)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 10),
-                        child: Text(error!, style: TextStyle(color: context.gp.danger, fontSize: 13.5)),
+                        child: Text(error!, style: TextStyle(color: context.gp.danger, fontSize: 14)),
                       ),
                     FilledButton(
                       onPressed: busy ? null : submit,
@@ -385,7 +385,7 @@ class _LoginScreenState extends State<LoginScreen> {
   /// 임시: 테스트 계정 ID·PW 표시. 누르면 입력칸에 채운다.
   Widget _demoAccountBox() {
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       onTap: () => setState(() {
         controllers['email']!.text = _demoId;
         controllers['password']!.text = _demoPassword;
@@ -394,7 +394,7 @@ class _LoginScreenState extends State<LoginScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           border: Border.all(color: context.cs.primary.withValues(alpha: 0.4)),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('테스트 계정 (누르면 자동 입력)', style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),

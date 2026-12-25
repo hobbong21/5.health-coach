@@ -233,7 +233,7 @@ class _MyIdViewState extends State<MyIdView> {
           const SizedBox(height: 10),
           Text(
             '본인이 입력한 정보입니다(${selfId!['method'] == 'scan' ? '신분증 사진에서 읽은 뒤 본인이 확인' : '직접 입력'}). 기관 확인을 거친 신원 정보가 아닙니다. 등록일 ${longDate(selfId!['issuedAt'])}',
-            style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText),
+            style: TextStyle(fontSize: 13, color: context.gp.secondaryText),
           ),
           FormFooter(actions: [
             QuietButton('삭제', danger: true, onPressed: () async {
@@ -299,7 +299,7 @@ class _MyIdViewState extends State<MyIdView> {
           }),
           const SizedBox(height: 10),
           Text('증명서를 누르면 문서와 인증한 구성원을 보고, 구성원 모두와 그룹 채팅을 열 수 있습니다. QR을 찍으면 누구나 진위만 확인할 수 있습니다(이름은 보이지 않음).',
-              style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+              style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
         ],
       ]),
       if (cert != null)
@@ -403,7 +403,7 @@ class _MyIdViewState extends State<MyIdView> {
           ),
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(scanStatus, style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+            child: Text(scanStatus, style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
           ),
           FormFooter(actions: [
             QuietButton('사진 선택', onPressed: () => guard(context, () => takePhoto(ImageSource.gallery))),
@@ -467,13 +467,13 @@ class _MyIdViewState extends State<MyIdView> {
           if (photo != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.memory(photo!, height: 160, fit: BoxFit.contain)),
+              child: ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.memory(photo!, height: 160, fit: BoxFit.contain)),
             ),
           if (ocr != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Text('사진에서 읽은 값입니다. 신분증과 같은지 확인하고 틀린 곳은 고쳐 주세요.${missing.isNotEmpty ? ' 읽지 못한 항목: ${missing.join(', ')}' : ''}',
-                  style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+                  style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
             ),
           LabeledField(label: '이름', controller: name, maxLength: 32),
           LabeledField(label: '생년월일 6자리 (예: 900315)', controller: birth, maxLength: 6, keyboardType: TextInputType.number),

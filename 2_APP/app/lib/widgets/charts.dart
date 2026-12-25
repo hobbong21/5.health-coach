@@ -183,7 +183,7 @@ class _TimeChartState extends State<TimeChart> {
       if (widget.caption != null)
         Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: Text(widget.caption!, style: TextStyle(fontSize: 11.5, color: ink, height: 1.4)),
+          child: Text(widget.caption!, style: TextStyle(fontSize: 12, color: ink, height: 1.4)),
         ),
     ]);
   }
@@ -397,7 +397,7 @@ class _ChartPainter extends CustomPainter {
       canvas.drawLine(Offset(plotLeft, y), Offset(plotRight, y), Paint()
         ..color = axis
         ..strokeWidth = 1);
-      final painter = TextPainter(text: TextSpan(text: rule.label, style: TextStyle(fontFamily: 'NotoSansKR', fontSize: 10, color: ink)), textDirection: TextDirection.ltr)..layout();
+      final painter = TextPainter(text: TextSpan(text: rule.label, style: TextStyle(fontFamily: 'NotoSansKR', fontSize: 12, color: ink)), textDirection: TextDirection.ltr)..layout();
       canvas.drawRect(Rect.fromLTWH(plotRight - painter.width - 6, y - painter.height - 1, painter.width + 4, painter.height), Paint()..color = surface);
       painter.paint(canvas, Offset(plotRight - painter.width - 4, y - painter.height - 1));
     }

@@ -40,12 +40,14 @@ class GuardianView extends StatefulWidget {
 }
 
 class _GuardianViewState extends State<GuardianView> {
-  late String tab = GuardianView.tab;
+  late String tab;
   int version = 0;
 
   @override
   void initState() {
     super.initState();
+    // late 초기값으로 두면 아래에서 지운 뒤에 읽혀 늘 기본 탭이 열린다. 먼저 읽고 지운다.
+    tab = GuardianView.tab;
     GuardianView.tab = 'watch';
   }
 
@@ -240,20 +242,20 @@ class _PlanCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          gradient: const LinearGradient(colors: [Color(0xFF1E5EFF), Color(0xFF14B8A6)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          borderRadius: BorderRadius.circular(16),
+          color: context.gp.fill,
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Row(children: [
             Icon(Icons.shield_outlined, color: Colors.white),
             SizedBox(width: 8),
-            Text('안심 케어', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+            Text('안심 케어', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600)),
           ]),
           const SizedBox(height: 6),
           Text('${plan['tagline']}', style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
           const SizedBox(height: 14),
           Text.rich(TextSpan(children: [
-            TextSpan(text: '월 ${_won(plan['price'])}원', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+            TextSpan(text: '월 ${_won(plan['price'])}원', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600)),
             TextSpan(text: '  · 최대 ${plan['maxMembers']}명', style: const TextStyle(fontSize: 13)),
           ]), style: const TextStyle(color: Colors.white)),
           const SizedBox(height: 12),
@@ -273,16 +275,16 @@ class _PlanCard extends StatelessWidget {
               child: SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF1E5EFF), padding: const EdgeInsets.symmetric(vertical: 14)),
+                  style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: context.gp.fill, padding: const EdgeInsets.symmetric(vertical: 14)),
                   onPressed: paying ? null : onTrial,
-                  child: Text('${plan['trialDays']}일 무료로 시작하기', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  child: Text('${plan['trialDays']}일 무료로 시작하기', style: const TextStyle(fontWeight: FontWeight.w600)),
                 ),
               ),
             ),
           Row(children: [
             Expanded(
               child: OutlinedButton(
-                style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white70), padding: const EdgeInsets.symmetric(vertical: 12)),
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white70), padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12)),
                 onPressed: paying ? null : () => onSubscribe('monitor_monthly'),
                 child: Text('월 ${_won(plan['price'])}원'),
               ),
@@ -290,16 +292,16 @@ class _PlanCard extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: OutlinedButton(
-                style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white70), padding: const EdgeInsets.symmetric(vertical: 12)),
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white70), padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12)),
                 onPressed: paying ? null : () => onSubscribe('${(plan['yearly'] as Map)['id']}'),
-                child: Text('1년 ${_won((plan['yearly'] as Map)['price'])}원 (2개월 할인)'),
+                child: FittedBox(fit: BoxFit.scaleDown, child: Text('1년 ${_won((plan['yearly'] as Map)['price'])}원 (2개월 할인)')),
               ),
             ),
           ]),
           const SizedBox(height: 8),
           Text('형제자매가 함께 쓰면 ${plan['maxCoGuardians']}명까지 추가 결제 없이 알림을 받고, 돌아가며 결제할 수 있습니다.', style: const TextStyle(color: Colors.white, fontSize: 12)),
           const SizedBox(height: 4),
-          Text('${plan['promise']}', style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
+          Text('${plan['promise']}', style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 12)),
         ]),
       ),
     );
@@ -328,7 +330,7 @@ class _MemberCard extends StatelessWidget {
               Text('신호 없음 알림: $hours시간 동안 위치 · 움직임 · 기기 신호가 없으면 알려 드립니다.', style: const TextStyle(fontSize: 13)),
               Slider(value: hours.toDouble(), min: 2, max: 72, divisions: 35, label: '$hours시간', onChanged: (value) => setState(() => hours = value.round())),
               const SizedBox(height: 8),
-              const Text('안부 체크', style: TextStyle(fontWeight: FontWeight.w700)),
+              const Text('안부 체크', style: TextStyle(fontWeight: FontWeight.w600)),
               Text('정한 시각에 ${member['name']}님께 "괜찮으세요?"를 보냅니다(하루 4번까지). 답이 없거나 "도움이 필요해요"면 알려 드립니다.${(member['share'] as Map?)?['checkin'] == false ? ' 지금은 대상자가 안부 체크를 꺼 두었습니다.' : ''}',
                   style: const TextStyle(fontSize: 13)),
               const SizedBox(height: 6),
@@ -437,14 +439,14 @@ class _MemberCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
                     color: context.gp.secondaryBg,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                     border: item['level'] == 'high' || item['level'] == 'low' ? Border.all(color: levelColor(context, '${item['level']}')) : null,
                   ),
-                  child: Text('${item['label']} ${item['value']}${item['unit'] == null ? '' : ' ${item['unit']}'} · ${_ago(item['measuredAt'])}', style: const TextStyle(fontSize: 12.5)),
+                  child: Text('${item['label']} ${item['value']}${item['unit'] == null ? '' : ' ${item['unit']}'} · ${_ago(item['measuredAt'])}', style: const TextStyle(fontSize: 13)),
                 ),
             ]),
           ),
-        if (share['health'] != true) Padding(padding: const EdgeInsets.only(top: 8), child: Text('건강 공유 꺼짐', style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText))),
+        if (share['health'] != true) Padding(padding: const EdgeInsets.only(top: 8), child: Text('건강 공유 꺼짐', style: TextStyle(fontSize: 13, color: context.gp.secondaryText))),
       ],
     );
   }
@@ -534,7 +536,7 @@ class _AlertCard extends StatelessWidget {
         if (alert['ackAt'] != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text('${alert['ackByName']}님이 ${dateTimeShort(alert['ackAt'])}에 확인했습니다.', style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+            child: Text('${alert['ackByName']}님이 ${dateTimeShort(alert['ackAt'])}에 확인했습니다.', style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
           ),
         if (actionable || hasPlace)
           Padding(
@@ -682,7 +684,7 @@ class _WatchersState extends State<_Watchers> {
               style: FilledButton.styleFrom(backgroundColor: context.gp.danger, padding: const EdgeInsets.symmetric(vertical: 18), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
               onPressed: active.isEmpty ? null : sos,
               icon: const Icon(Icons.sos, size: 26),
-              label: Text(active.isEmpty ? '긴급 도움 요청 (연결된 보호자 없음)' : '긴급 도움 요청 · ${active.length}명에게', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              label: Text(active.isEmpty ? '긴급 도움 요청 (연결된 보호자 없음)' : '긴급 도움 요청 · ${active.length}명에게', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
             ),
           ),
           if (active.any((link) => (link['share'] as Map)['location'] == true))
@@ -693,7 +695,7 @@ class _WatchersState extends State<_Watchers> {
                 child: Row(children: [
                   Icon(Icons.my_location, size: 16, color: context.gp.secondaryText),
                   const SizedBox(width: 6),
-                  Expanded(child: Text(status ?? '위치 보내기 준비 중', style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText))),
+                  Expanded(child: Text(status ?? '위치 보내기 준비 중', style: TextStyle(fontSize: 13, color: context.gp.secondaryText))),
                   TextButton(onPressed: () => LocationReporter.instance.reportNow(api), child: const Text('지금 보내기')),
                 ]),
               ),

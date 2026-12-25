@@ -9,6 +9,8 @@ import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/kit.dart';
+import '../relations/family/family_controller.dart';
+import '../relations/family/family_tree_view.dart';
 import '../relations/relation_nebula.dart';
 import '../shell/messenger_controller.dart';
 
@@ -26,8 +28,6 @@ const _statusLabels = {
   'confirmed': '인증됨', 'pending': '수락 대기', 'rejected': '거절됨', 'revoked': '해제됨',
   'invited': '초대 중', 'placeholder': '미가입', 'declined': '거절함',
 };
-
-String _tierName(String? subtype) => _familyTiers.where((tier) => tier.$1 == subtype).map((tier) => tier.$2).firstOrNull ?? '가족';
 
 /// 관계 이름(예: 어머니, 담임). 건강 홈의 가족 목록에서도 쓴다.
 String relationLabel(Map relation) => _label(relation);
@@ -47,6 +47,9 @@ String _label(Map relation, [String? kind]) {
   return _categories[kind] ?? '';
 }
 
+/// '학급 · 학생'처럼 분류와 이름을 함께 쓰고, 둘이 같으면 한 번만 쓴다.
+String _kindAndLabel(Map relation) => {_categories[relation['kind']] ?? '', _label(relation)}.where((text) => text.isNotEmpty).join(' · ');
+
 class _StatusChip extends StatelessWidget {
   const _StatusChip(this.status);
   final String status;
@@ -54,14 +57,14 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = switch (status) {
-      'confirmed' => const Color(0xFF2BA57A),
-      'pending' || 'invited' => context.gp.badge,
+      'confirmed' => context.gp.good,
+      'pending' || 'invited' => context.gp.caution,
       'rejected' || 'revoked' || 'declined' => context.gp.danger,
       _ => context.gp.secondaryText,
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(999)),
       child: Text(_statusLabels[status] ?? status, style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w600)),
     );
   }
@@ -126,7 +129,7 @@ class _RelationsViewState extends State<RelationsView> {
   @override
   Widget build(BuildContext context) {
     final body = switch (RelationsView.tab) {
-      'family' => _FamilyTab(key: ValueKey('family$version'), act: act),
+      'family' => _FamilyTab(key: ValueKey('family$version'), act: act, onReload: reload),
       'people' => _PeopleTab(key: ValueKey('people$version$peopleKind'), act: act, kind: peopleKind, onKind: (kind) => setState(() => peopleKind = kind)),
       'groups' => _GroupsTab(key: ValueKey('groups$version$groupId'), act: act, groupId: groupId, onSelect: (id) => setState(() => groupId = id)),
       'types' => _TypesTab(key: ValueKey('types$version'), act: act),
@@ -226,7 +229,7 @@ class _Requests extends StatelessWidget {
             ContactRow(
               name: '${(request['from'] as Map)['name']}',
               avatar: (request['from'] as Map)['avatar'] as String?,
-              subtitle: '${_categories[request['kind']] ?? ''} · ${_label(request)} 관계를 요청했습니다',
+              subtitle: '${_kindAndLabel(request)} 관계를 요청했습니다',
               actions: [
                 QuietButton('수락', onPressed: () => act(() => session.api.patch('/relations/${request['id']}/respond', {'action': 'confirm'}), '관계를 수락했습니다.')),
                 QuietButton('거절', danger: true, onPressed: () => act(() => session.api.patch('/relations/${request['id']}/respond', {'action': 'reject'}), '요청을 거절했습니다.')),
@@ -408,61 +411,61 @@ List<Widget> _relationActions(BuildContext context, Map relation, _Act act) {
 }
 
 // ---------------------------------------------------------------------------
-// 가족: 세대별 가계도 + 구성원 + 요청 + 미가입자
+// 가족: 관계 노드 가계도 + 구성원 + 요청
 // ---------------------------------------------------------------------------
 class _FamilyTab extends StatefulWidget {
-  const _FamilyTab({super.key, required this.act});
+  const _FamilyTab({super.key, required this.act, required this.onReload});
   final _Act act;
+  final VoidCallback onReload;
 
   @override
   State<_FamilyTab> createState() => _FamilyTabState();
 }
 
 class _FamilyTabState extends State<_FamilyTab> {
-  final placeholderName = TextEditingController();
-  String placeholderTier = _familyTiers.first.$1;
+  FamilyController? family;
 
   @override
   void dispose() {
-    placeholderName.dispose();
+    family?.dispose();
     super.dispose();
+  }
+
+  void chat(String userId) => guard(context, () => context.read<MessengerController>().openChatWith(userId));
+
+  Future<void> openFull() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => FamilyTreePage(onChat: chat)));
+    if (mounted) widget.onReload();
   }
 
   @override
   Widget build(BuildContext context) {
     final session = context.read<AppSession>();
     final api = session.api;
-    return Loader<(List<Map>, List<Map>, List<Map>, Map)>(
+    return Loader<(FamilyController, List<Map>, Map)>(
       shrink: true,
       load: () async {
-        final results = await Future.wait([api.get('/relations/me?kind=family'), api.get('/graphs/family'), api.get('/relation-types'), api.get('/certificates/eligibility')]);
-        final placeholders = (((results[1] as Map)['data'] as Map?)?['placeholders'] as List?)?.cast<Map>() ?? <Map>[];
-        return ((results[0] as List).cast<Map>(), placeholders, (results[2] as List).cast<Map>(), results[3] as Map);
+        final results = await Future.wait([loadFamily(session), api.get('/relation-types'), api.get('/certificates/eligibility')]);
+        final next = results[0] as FamilyController;
+        if (mounted) {
+          family?.dispose();
+          family = next;
+        }
+        return (next, (results[1] as List).cast<Map>(), results[2] as Map);
       },
-      builder: (context, data, _) {
-        final (relations, placeholders, types, eligibility) = data;
-        final active = relations.where((relation) => !['revoked', 'rejected'].contains(relation['status'])).toList();
-        int generationOf(String? subtype, [Map? meta]) =>
-            _familyTiers.where((tier) => tier.$1 == subtype).map((tier) => tier.$3).firstOrNull ?? (meta?['generation'] is int ? meta!['generation'] as int : 0);
-        final people = [
-          _TreePerson(session.userId, session.displayName, 'confirmed', '나', 0, self: true),
-          for (final relation in active)
-            _TreePerson('${(relation['to'] as Map)['id']}', '${(relation['to'] as Map)['name']}', '${relation['status']}', _label(relation, 'family'),
-                generationOf(relation['subtype'] as String?, relation['meta'] as Map?)),
-          for (final person in placeholders)
-            _TreePerson('${person['id']}', '${person['name']}', 'placeholder', _tierName(person['subtype'] as String?), generationOf(person['subtype'] as String?)),
-        ];
+      builder: (context, data, reload) {
+        final (family, types, eligibility) = data;
+        family.onConflict = reload;
+        final active = family.relations;
         final rule = (eligibility['family'] as Map?) ?? const {};
-        Future<void> savePlaceholders(List<Map> list) => widget.act(() => api.put('/graphs/family', {'data': {'placeholders': list}}));
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Section(
-            title: '가계도',
+            title: '우리 가족 노드',
+            padding: false,
             trailing: CountChip('인증 ${active.where((relation) => relation['status'] == 'confirmed').length}명'),
-            children: [
-              _FamilyTree(people: people),
-              const Footnote('✓ 표시는 상대가 수락한 가족입니다. 점선은 수락 대기 중이거나 가입하지 않은 사람입니다. 사람별 촌수는 네트워크 탭에서 볼 수 있습니다.', padding: EdgeInsets.only(top: 8)),
-            ],
+            children: [FamilyTreeView(controller: family, onChat: chat, onFullscreen: openFull)],
           ),
+          const Footnote('초록 체크는 상대가 수락한 가족입니다. 직접 적은 가족은 나에게만 보이고 인증 · 증명서 · 네트워크에는 포함되지 않습니다.'),
           Section(
             title: '가족 구성원',
             padding: false,
@@ -471,7 +474,7 @@ class _FamilyTabState extends State<_FamilyTab> {
               onPressed: () => context.read<MessengerController>().setView('myid'),
             ),
             children: [
-              if (active.isEmpty && placeholders.isEmpty) const EmptyHint('아직 가족 구성원이 없습니다.'),
+              if (active.isEmpty) const EmptyHint('아직 가입한 가족과의 관계가 없습니다.'),
               for (final relation in active)
                 ContactRow(
                   name: '${(relation['to'] as Map)['name']}',
@@ -479,136 +482,13 @@ class _FamilyTabState extends State<_FamilyTab> {
                   subtitle: _label(relation, 'family'),
                   actions: _relationActions(context, relation, widget.act),
                 ),
-              for (final person in placeholders)
-                ContactRow(
-                  name: '${person['name']}',
-                  subtitle: _tierName(person['subtype'] as String?),
-                  actions: [
-                    const _StatusChip('placeholder'),
-                    QuietButton('빼기', danger: true, onPressed: () => savePlaceholders(placeholders.where((item) => item['id'] != person['id']).toList())),
-                  ],
-                ),
             ],
           ),
           _RequestForm(kind: 'family', types: types, act: widget.act),
-          Section(title: '아직 가입하지 않은 가족 추가', children: [
-            LabeledField(label: '이름', controller: placeholderName, maxLength: 32),
-            LabeledSelect<String>(
-              label: '관계',
-              value: placeholderTier,
-              items: [for (final tier in _familyTiers) (tier.$1, tier.$2)],
-              onChanged: (value) => setState(() => placeholderTier = value),
-            ),
-            FormFooter(
-              note: '가계도에만 표시되고 인증·증명서·네트워크에는 포함되지 않습니다.',
-              actions: [
-                SaveButton('추가', onPressed: () {
-                  final name = placeholderName.text.trim();
-                  if (name.isEmpty) return;
-                  if (placeholders.length >= 500) {
-                    toast(context, '미가입 가족은 500명까지 추가할 수 있습니다.');
-                    return;
-                  }
-                  final id = 'p-${DateTime.now().microsecondsSinceEpoch.toRadixString(16)}${math.Random().nextInt(1 << 32).toRadixString(16)}';
-                  savePlaceholders([...placeholders, {'id': id, 'name': name, 'subtype': placeholderTier}]);
-                }),
-              ],
-            ),
-          ]),
         ]);
       },
     );
   }
-}
-
-class _TreePerson {
-  const _TreePerson(this.id, this.name, this.status, this.note, this.generation, {this.self = false});
-  final String id;
-  final String name;
-  final String status;
-  final String note;
-  final int generation;
-  final bool self;
-}
-
-/// 세대별 가계도(웹 familyTreeSvg): 세대마다 한 줄, 나에게서 각 사람으로 선. 점선 = 대기·미가입.
-class _FamilyTree extends StatelessWidget {
-  const _FamilyTree({required this.people});
-  final List<_TreePerson> people;
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = [-2, -1, 0, 1, 2].map((generation) => people.where((person) => person.generation == generation).toList()).where((row) => row.isNotEmpty).toList();
-    return LayoutBuilder(builder: (context, constraints) {
-      final width = constraints.maxWidth.clamp(300.0, 880.0);
-      final placed = <(_TreePerson, Offset)>[
-        for (var rowIndex = 0; rowIndex < rows.length; rowIndex++)
-          for (var index = 0; index < rows[rowIndex].length; index++)
-            (rows[rowIndex][index], Offset((index + 1) * width / (rows[rowIndex].length + 1), 50.0 + rowIndex * 110)),
-      ];
-      final me = placed.firstWhere((entry) => entry.$1.self).$2;
-      return SizedBox(
-        width: width,
-        height: rows.length * 110.0 + 40,
-        child: Semantics(
-          label: '세대별 가계도',
-          child: Stack(clipBehavior: Clip.none, children: [
-            Positioned.fill(
-              child: CustomPaint(painter: _TreeEdges(me, [for (final (person, at) in placed) if (!person.self) (at, person.status)], context.gp)),
-            ),
-            for (final (person, at) in placed)
-              Positioned(
-                left: at.dx - 50,
-                top: at.dy - 21,
-                width: 100,
-                child: Column(children: [
-                  Opacity(
-                    opacity: person.status == 'placeholder' ? .6 : 1,
-                    child: Container(
-                      decoration: person.self ? BoxDecoration(shape: BoxShape.circle, border: Border.all(color: context.cs.primary, width: 2.5)) : null,
-                      child: Avatar(name: person.name, size: 42),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(person.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-                  Text('${person.self ? '나' : person.note}${person.status == 'confirmed' && !person.self ? ' ✓' : ''}',
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: context.gp.secondaryText)),
-                ]),
-              ),
-          ]),
-        ),
-      );
-    });
-  }
-}
-
-class _TreeEdges extends CustomPainter {
-  _TreeEdges(this.me, this.targets, this.colors);
-  final Offset me;
-  final List<(Offset, String)> targets;
-  final GpassColors colors;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    for (final (target, status) in targets) {
-      final paint = Paint()
-        ..color = status == 'confirmed' ? const Color(0xFF2BA57A) : colors.secondaryText.withValues(alpha: .6)
-        ..strokeWidth = 1.6;
-      if (status == 'confirmed') {
-        canvas.drawLine(me, target, paint);
-        continue;
-      }
-      final delta = target - me;
-      final length = delta.distance;
-      final step = delta / length;
-      for (var at = 0.0; at < length; at += 9) {
-        canvas.drawLine(me + step * at, me + step * math.min(at + 5, length), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_TreeEdges old) => old.me != me || old.targets != targets;
 }
 
 // ---------------------------------------------------------------------------
@@ -639,7 +519,7 @@ class _PeopleTab extends StatelessWidget {
               ContactRow(
                 name: '${(relation['to'] as Map)['name']}',
                 avatar: (relation['to'] as Map)['avatar'] as String?,
-                subtitle: '${_categories[relation['kind']]} · ${_label(relation)}'
+                subtitle: '${_kindAndLabel(relation)}'
                     '${(relation['meta'] as Map?)?['attendanceNo'] != null ? ' · ${(relation['meta'] as Map)['attendanceNo']}번' : ''}',
                 actions: _relationActions(context, relation, act),
               ),
@@ -779,7 +659,7 @@ class _GroupsTabState extends State<_GroupsTab> {
     final me = members.cast<Map?>().firstWhere((member) => (member?['user'] as Map?)?['id'] == session.userId, orElse: () => null);
     return Section(title: '${group['name']}', trailing: QuietButton('닫기', onPressed: () => widget.onSelect(null)), children: [
       Text('${group['kind']}${'${group['description'] ?? ''}'.isNotEmpty ? ' · ${group['description']}' : ''} · ${longDate(group['createdAt'])} 만듦',
-          style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+          style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
       const SizedBox(height: 6),
       for (final member in members)
         ContactRow(

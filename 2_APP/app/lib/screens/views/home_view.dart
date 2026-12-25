@@ -55,7 +55,7 @@ class HomeView extends StatelessWidget {
               Text('${session.displayName.isEmpty ? '' : '${session.displayName}님, '}안녕하세요',
                   style: TextStyle(fontSize: 14, color: context.gp.secondaryText)),
               const SizedBox(height: 4),
-              const Text('오늘의 가족 건강', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+              const Text('오늘의 가족 건강', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600)),
             ]),
           ),
           // CTA 순서(2026-12-11): 위험 알림 → 닥터 → 오늘 할 일 → 가족 지키기 → 가족 건강 → 내 정보.
@@ -96,7 +96,7 @@ class _Stat extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(label, style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
             const SizedBox(height: 2),
-            Text(value.isEmpty ? '—' : value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(value.isEmpty ? '—' : value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
           ]),
         ),
       );
@@ -166,11 +166,15 @@ class _Family extends StatelessWidget {
                   child: SizedBox(
                     width: 72,
                     child: Column(children: [
-                      Avatar(name: '${(relation['to'] as Map?)?['name'] ?? '?'}', url: (relation['to'] as Map?)?['avatarUrl'] as String?, size: 48),
+                      Stack(clipBehavior: Clip.none, children: [
+                        Avatar(name: '${(relation['to'] as Map?)?['name'] ?? '?'}', url: (relation['to'] as Map?)?['avatarUrl'] as String?, size: 48),
+                        if (relation['status'] == 'confirmed')
+                          Positioned(right: -3, bottom: -3, child: Container(width: 18, height: 18, decoration: BoxDecoration(color: const Color(0xFF17734F), shape: BoxShape.circle, border: Border.all(color: context.cs.surface, width: 2)), child: const Icon(Icons.check, size: 11, color: Colors.white))),
+                      ]),
                       const SizedBox(height: 6),
                       Text('${(relation['to'] as Map?)?['name'] ?? '?'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                       Text(relation['status'] == 'confirmed' ? relationLabel(relation) : '수락 대기',
-                          maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: context.gp.secondaryText)),
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
                     ]),
                   ),
                 ),
@@ -181,14 +185,14 @@ class _Family extends StatelessWidget {
           Container(
             width: 40,
             height: 40,
-            decoration: BoxDecoration(color: context.cs.primary.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)),
-            child: Icon(Icons.diversity_3, color: context.cs.primary),
+            decoration: BoxDecoration(color: context.gp.secondaryBg, borderRadius: BorderRadius.circular(12)),
+            child: Icon(Icons.diversity_3, color: context.gp.secondaryText),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('가족력 유전 위험 상담', style: TextStyle(fontWeight: FontWeight.w600)),
-              Text('가족의 병력으로 살펴볼 질환과 검진 방향을 안내받습니다.', style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+              Text('가족의 병력으로 살펴볼 질환과 검진 방향을 안내받습니다.', style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
             ]),
           ),
           QuietButton('상담', onPressed: () => _openHealthcare(context, 'genetics')),
@@ -258,13 +262,13 @@ class _Today extends StatelessWidget {
             decoration: BoxDecoration(color: context.gp.secondaryBg, borderRadius: BorderRadius.circular(12)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Icon(icon, size: 18, color: level == null ? context.cs.primary : levelColor(context, level)),
+                Icon(icon, size: 18, color: context.gp.secondaryText),
                 const SizedBox(width: 6),
-                Expanded(child: Text(label, style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText))),
+                Expanded(child: Text(label, style: TextStyle(fontSize: 13, color: context.gp.secondaryText))),
               ]),
               const SizedBox(height: 4),
-              Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-              if (sub != null) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: level == null ? context.gp.secondaryText : levelColor(context, level))),
+              Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              if (sub != null) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: level == null ? context.gp.secondaryText : levelColor(context, level))),
             ]),
           ),
         );
@@ -346,29 +350,28 @@ class _TodayNoticeState extends State<_TodayNotice> {
         }
         final today = notices.where(isToday).toList();
         final shown = today.isNotEmpty ? today.first : notices.first;
-        final primary = context.cs.primary;
         return Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
           child: Material(
-            color: primary.withValues(alpha: .08),
-            borderRadius: BorderRadius.circular(14),
+            color: context.cs.surface,
+            borderRadius: BorderRadius.circular(12),
             child: InkWell(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               onTap: () => context.read<MessengerController>().setView('notices'),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(Icons.campaign_outlined, color: primary),
+                  Icon(Icons.campaign_outlined, color: context.gp.secondaryText),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        Text(today.isNotEmpty ? '오늘의 공지' : '최근 공지', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: primary)),
+                        Text(today.isNotEmpty ? '오늘의 공지' : '최근 공지', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.gp.secondaryText)),
                         if (today.length > 1) Text('  외 ${today.length - 1}건', style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
                         if (today.isEmpty) Text('  ${dateText(shown['createdAt'])}', style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
                       ]),
                       const SizedBox(height: 2),
-                      if ('${shown['title'] ?? ''}'.isNotEmpty) Text('${shown['title']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                      if ('${shown['title'] ?? ''}'.isNotEmpty) Text('${shown['title']}', style: const TextStyle(fontWeight: FontWeight.w600)),
                       Text('${shown['body']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
                     ]),
                   ),
@@ -394,10 +397,10 @@ class _AlertBanner extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
       child: Material(
-        color: const Color(0xFFE5484D),
-        borderRadius: BorderRadius.circular(14),
+        color: alertRed,
+        borderRadius: BorderRadius.circular(12),
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(12),
           onTap: () {
             GuardianView.tab = 'alerts';
             context.read<MessengerController>().setView('guardian');
@@ -407,7 +410,7 @@ class _AlertBanner extends StatelessWidget {
             child: Row(children: [
               const Icon(Icons.warning_amber_rounded, color: Colors.white),
               const SizedBox(width: 10),
-              Expanded(child: Text('가족 위험 알림 $unread건 · 지금 확인하세요', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
+              Expanded(child: Text('가족 위험 알림 $unread건 · 지금 확인하세요', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
               const Icon(Icons.chevron_right, color: Colors.white),
             ]),
           ),
@@ -430,7 +433,7 @@ class _Upcoming extends StatelessWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                Text(text, style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+                Text(text, style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
               ]),
             ),
             const CountChip('연동 예정'),
@@ -490,14 +493,14 @@ class _MemberHealth extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text([user['name'] ?? '?', ?label].join(' · '), style: const TextStyle(fontWeight: FontWeight.w600)),
             Text(health == null ? '건강정보를 아직 입력하지 않았습니다.' : '${dateTimeShort(health['updatedAt'])} 저장',
-                style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+                style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
           ]),
         ),
         if (value('blood').isNotEmpty)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(color: context.gp.danger.withValues(alpha: .1), borderRadius: BorderRadius.circular(12)),
-            child: Text(value('blood'), style: TextStyle(fontWeight: FontWeight.w700, color: context.gp.danger)),
+            child: Text(value('blood'), style: TextStyle(fontWeight: FontWeight.w600, color: context.gp.danger)),
           ),
       ]),
       if (health != null) ...[
@@ -556,7 +559,7 @@ class _SharingState extends State<_Sharing> {
             ]),
         const SizedBox(height: 4),
         Text('공유를 켠 가족에게만 혈액형·성별·키·몸무게·알레르기·복용약·기저질환이 보입니다. 생년월일과 비상 연락처는 공유하지 않습니다. 가족 관계를 끊으면 공유도 바로 멈춥니다.',
-            style: TextStyle(fontSize: 12.5, height: 1.5, color: context.gp.secondaryText)),
+            style: TextStyle(fontSize: 13, height: 1.5, color: context.gp.secondaryText)),
       ],
     );
   }

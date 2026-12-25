@@ -71,7 +71,7 @@ class DigestCard extends StatelessWidget {
           children: [
             for (final member in members) _DigestRow(member: member),
             const SizedBox(height: 4),
-            Text('공유를 켠 항목만, 저장된 기록 그대로 보여 줍니다. 진단이 아닙니다.', style: TextStyle(fontSize: 11.5, color: context.gp.secondaryText)),
+            Text('공유를 켠 항목만, 저장된 기록 그대로 보여 줍니다. 진단이 아닙니다.', style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
           ],
         );
       },
@@ -103,7 +103,7 @@ class _DigestRow extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('${member['name']}님 · 마지막 신호 ${member['lastSeenAt'] == null ? '기록 없음' : relativeTime(member['lastSeenAt'])}',
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5)),
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
         const SizedBox(height: 6),
         Wrap(spacing: 6, runSpacing: 6, children: [
           for (final (label, warn) in chips)
@@ -111,10 +111,10 @@ class _DigestRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
                 color: context.gp.secondaryBg,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
                 border: warn ? Border.all(color: context.gp.danger) : null,
               ),
-              child: Text(label, style: const TextStyle(fontSize: 12.5)),
+              child: Text(label, style: const TextStyle(fontSize: 13)),
             ),
         ]),
       ]),
@@ -285,20 +285,20 @@ class CheckinPrompt extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
           child: Container(
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(color: context.cs.primary.withValues(alpha: .08), borderRadius: BorderRadius.circular(18)),
+            decoration: BoxDecoration(color: context.cs.primary.withValues(alpha: .08), borderRadius: BorderRadius.circular(16)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('${checkin['slot']} 안부 체크', style: TextStyle(color: context.cs.primary, fontWeight: FontWeight.w700)),
+              Text('${checkin['slot']} 안부 체크', style: TextStyle(color: context.cs.primary, fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
-              const Text('오늘 괜찮으세요?', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+              const Text('오늘 괜찮으세요?', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600)),
               if (watchers.isNotEmpty) Text('${watchers.join(' · ')}님이 안부를 궁금해해요.', style: const TextStyle(fontSize: 13)),
-              if (checkin['missedAt'] != null) Text('조금 늦었지만 지금 답해도 가족에게 전해집니다.', style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText)),
+              if (checkin['missedAt'] != null) Text('조금 늦었지만 지금 답해도 가족에게 전해집니다.', style: TextStyle(fontSize: 13, color: context.gp.secondaryText)),
               const SizedBox(height: 12),
               Row(children: [
                 Expanded(
                   child: FilledButton(
                     style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
                     onPressed: () => answer('ok'),
-                    child: const Text('네, 괜찮아요', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    child: const Text('네, 괜찮아요', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -306,7 +306,7 @@ class CheckinPrompt extends StatelessWidget {
                   child: FilledButton(
                     style: FilledButton.styleFrom(backgroundColor: context.gp.danger, padding: const EdgeInsets.symmetric(vertical: 16)),
                     onPressed: () => answer('help'),
-                    child: const Text('도움이 필요해요', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    child: const Text('도움이 필요해요', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                   ),
                 ),
               ]),

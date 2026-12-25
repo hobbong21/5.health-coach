@@ -48,7 +48,7 @@ class CallOverlay extends StatelessWidget {
                   const SizedBox(height: 18),
                   Text(call.peerName, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 6),
-                  Text(call.statusText, style: const TextStyle(color: Colors.white70, fontSize: 15)),
+                  Text(call.statusText, style: const TextStyle(color: Colors.white70, fontSize: 16)),
                   const SizedBox(height: 36),
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     if (call.phase != 'incoming')
@@ -62,7 +62,7 @@ class CallOverlay extends StatelessWidget {
                     child: Text(
                       '음성은 암호화되어 브라우저끼리 전송되며, 서버는 연결 신호만 중계하고 음성을 저장하지 않습니다.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white54, fontSize: 12.5, height: 1.5),
+                      style: TextStyle(color: Colors.white54, fontSize: 13, height: 1.5),
                     ),
                   ),
                 ]),

@@ -17,11 +17,13 @@ class FamilyView extends StatefulWidget {
 }
 
 class _FamilyViewState extends State<FamilyView> {
-  late String section = FamilyView.section;
+  late String section;
 
   @override
   void initState() {
     super.initState();
+    // late 초기값으로 두면 지운 뒤에 읽혀 늘 '가족 지키기'가 열린다. 먼저 읽고 지운다.
+    section = FamilyView.section;
     FamilyView.section = 'guardian';
   }
 
@@ -36,7 +38,7 @@ class _FamilyViewState extends State<FamilyView> {
             width: double.infinity,
             child: SegmentedButton<String>(
               showSelectedIcon: false,
-              style: SegmentedButton.styleFrom(selectedBackgroundColor: context.cs.primary, selectedForegroundColor: Colors.white),
+              style: SegmentedButton.styleFrom(selectedBackgroundColor: context.gp.fill, selectedForegroundColor: Colors.white),
               segments: const [
                 ButtonSegment(value: 'guardian', icon: Icon(Icons.shield_outlined, size: 18), label: Text('가족 지키기')),
                 ButtonSegment(value: 'relations', icon: Icon(Icons.hub_outlined, size: 18), label: Text('관계 네트워크')),

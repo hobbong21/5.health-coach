@@ -119,7 +119,7 @@ class _TodayMoveCardState extends State<TodayMoveCard> {
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
             child: Row(children: [
-              const Text('오늘의 움직임', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              const Text('오늘의 움직임', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
               const Spacer(),
               if (syncing)
                 const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
@@ -145,17 +145,16 @@ String _comma(num value) => value.toInt().toString().replaceAllMapped(RegExp(r'\
 String _hm(int minutes) => minutes < 60 ? '$minutes분' : '${minutes ~/ 60}시간${minutes % 60 == 0 ? '' : ' ${minutes % 60}분'}';
 
 class _Panel extends StatelessWidget {
-  const _Panel({required this.color, required this.child});
-  final Color color;
+  const _Panel({required this.child});
   final Widget child;
 
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: .08),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withValues(alpha: .35)),
+          color: context.cs.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: context.gp.border),
         ),
         child: child,
       );
@@ -172,31 +171,30 @@ class _StepsPanel extends StatelessWidget {
     final value = (steps['value'] as num?)?.toInt();
     final tier = (steps['tier'] as Map?) ?? const {};
     final level = '${tier['level'] ?? 'start'}';
-    final color = switch (level) { 'best' => const Color(0xFF2BA57A), 'great' => const Color(0xFF2BA57A), 'good' => context.cs.primary, _ => context.cs.primary };
+    final color = switch (level) { 'best' => context.gp.good, 'great' => context.gp.good, 'good' => context.cs.primary, _ => context.cs.primary };
     final toNext = (tier['toNext'] as num?)?.toInt() ?? 0;
     final source = switch ('${steps['source']}') { 'health_connect' => 'Health Connect', 'healthkit' => '건강 앱', 'manual' => '직접 입력', _ => null };
     return _Panel(
-      color: color,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(Icons.directions_walk, color: color),
+          Icon(Icons.directions_walk, size: 20, color: context.gp.secondaryText),
           const SizedBox(width: 6),
-          const Text('오늘 걸음 수', style: TextStyle(fontWeight: FontWeight.w700)),
+          const Text('오늘 걸음 수', style: TextStyle(fontWeight: FontWeight.w600)),
           const Spacer(),
-          if (source != null) Text(source, style: TextStyle(fontSize: 11.5, color: context.gp.secondaryText)),
+          if (source != null) Text(source, style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
         ]),
         const SizedBox(height: 8),
-        Text(value == null ? '-' : '${_comma(value)}보', style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, height: 1.1)),
+        Text(value == null ? '-' : '${_comma(value)}보', style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w600, height: 1.1)),
         const SizedBox(height: 10),
         _Milestones(value: value ?? 0, color: color),
         const SizedBox(height: 10),
-        Text('${tier['title'] ?? ''}', style: TextStyle(fontWeight: FontWeight.w800, color: color)),
+        Text('${tier['title'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 2),
         Text('${tier['body'] ?? ''}', style: TextStyle(fontSize: 13, color: context.gp.secondaryText, height: 1.35)),
         if (toNext > 0)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text('다음 목표 ${_comma((tier['next'] as num?) ?? 0)}보까지 ${_comma(toNext)}보', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+            child: Text('다음 목표 ${_comma((tier['next'] as num?) ?? 0)}보까지 ${_comma(toNext)}보', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
           ),
         if (!auto)
           Align(alignment: Alignment.centerRight, child: TextButton(onPressed: onEnter, child: const Text('걸음 입력하기'))),
@@ -242,7 +240,7 @@ class _Milestones extends StatelessWidget {
               left: mark == 10000 ? null : (mark / 10000 * width - 16).clamp(0.0, width - 32),
               right: mark == 10000 ? 0 : null,
               top: 20,
-              child: Text(mark == 10000 ? '1만' : '${mark ~/ 1000}천', style: TextStyle(fontSize: 11, color: context.gp.secondaryText)),
+              child: Text(mark == 10000 ? '1만' : '${mark ~/ 1000}천', style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
             ),
         ]),
       );
@@ -266,23 +264,22 @@ class _ScreenPanel extends StatelessWidget {
     final color = minutes == null ? context.gp.secondaryText : levelColor(context, level);
     final source = switch ('${screen['source']}') { 'device' => '휴대폰 사용 기록', 'manual' => '직접 입력', _ => null };
     return _Panel(
-      color: color,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(Icons.smartphone, color: color),
+          Icon(Icons.smartphone, size: 20, color: context.gp.secondaryText),
           const SizedBox(width: 6),
-          const Text('스마트 디바이스 사용 시간', style: TextStyle(fontWeight: FontWeight.w700)),
+          const Text('스마트 디바이스 사용 시간', style: TextStyle(fontWeight: FontWeight.w600)),
           const Spacer(),
-          if (source != null) Text(source, style: TextStyle(fontSize: 11.5, color: context.gp.secondaryText)),
+          if (source != null) Text(source, style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
         ]),
         const SizedBox(height: 8),
-        Text(minutes == null ? '-' : _hm(minutes), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, height: 1.1)),
+        Text(minutes == null ? '-' : _hm(minutes), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w600, height: 1.1)),
         const SizedBox(height: 10),
         if (tier != null) ...[
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Icon(level == 'high' ? Icons.warning_amber_rounded : level == 'caution' ? Icons.error_outline : Icons.check_circle_outline, size: 18, color: color),
             const SizedBox(width: 6),
-            Expanded(child: Text('${tier['title']}', style: TextStyle(fontWeight: FontWeight.w800, color: color))),
+            Expanded(child: Text('${tier['title']}', style: TextStyle(fontWeight: FontWeight.w600, color: color))),
           ]),
           const SizedBox(height: 2),
           Text('${tier['body']}', style: TextStyle(fontSize: 13, color: context.gp.secondaryText, height: 1.35)),

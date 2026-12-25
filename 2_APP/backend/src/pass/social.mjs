@@ -228,7 +228,8 @@ export function createPassSocialRouter({ io }) {
           : null;
         database.prepare(`INSERT INTO relations(id, from_user_id, to_user_id, kind, subtype, meta, status, created_at, confirmed_at)
           VALUES (?, ?, ?, ?, ?, ?, 'confirmed', ?, ?)
-          ON CONFLICT(from_user_id, to_user_id, kind) DO UPDATE SET status = 'confirmed', confirmed_at = excluded.confirmed_at`)
+          ON CONFLICT(from_user_id, to_user_id, kind) DO UPDATE SET status = 'confirmed', confirmed_at = excluded.confirmed_at,
+            subtype = excluded.subtype, meta = excluded.meta`)
           .run(randomUUID(), relation.to_user_id, relation.from_user_id, relation.kind,
             type ? relation.subtype : mirrorSubtype(relation.kind, relation.subtype), mirrorMeta, now, now);
       }
@@ -305,7 +306,12 @@ export function createPassSocialRouter({ io }) {
     if (!request.body || !("data" in request.body)) return invalid(response, "저장할 그래프 데이터가 필요합니다");
     const json = JSON.stringify(request.body.data ?? null);
     if (json.length > MAX_GRAPH_CHARS) return fail(response, 413, "payload_too_large", "그래프 데이터가 너무 큽니다");
-    const now = nowIso();
+    // baseUpdatedAt(선택): 읽어 온 때의 updatedAt. 그 사이 다른 기기에서 바뀌었으면 덮어쓰지 않는다.
+    const base = request.body.baseUpdatedAt;
+    const current = database.prepare("SELECT updated_at FROM user_graphs WHERE user_id = ? AND kind = ?").get(request.user.id, kind)?.updated_at ?? null;
+    if (base !== undefined && base !== current) return fail(response, 409, "conflict", "다른 기기에서 먼저 바뀌었습니다");
+    let now = nowIso();
+    if (current && now <= current) now = new Date(Date.parse(current) + 1).toISOString();
     database.prepare(`INSERT INTO user_graphs(user_id, kind, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?)
       ON CONFLICT(user_id, kind) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`)
       .run(request.user.id, kind, json, now, now);

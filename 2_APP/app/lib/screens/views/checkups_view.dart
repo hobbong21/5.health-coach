@@ -25,8 +25,8 @@ class CheckupRecords extends StatefulWidget {
 
 Color flagColor(BuildContext context, String? flag) => switch (flag) {
       'suspect' => context.gp.danger,
-      'normalB' => const Color(0xFFE89A2E),
-      'normalA' => const Color(0xFF2BA57A),
+      'normalB' => context.gp.caution,
+      'normalA' => context.gp.good,
       _ => context.gp.secondaryText,
     };
 String flagLabel(String? flag) => switch (flag) { 'suspect' => '질환의심', 'normalB' => '경계', 'normalA' => '정상', _ => '' };
@@ -110,7 +110,7 @@ class _CheckupRecordsState extends State<CheckupRecords> {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text('공단 자동 연동은 준비 중입니다. 지금은 The건강보험 앱 › 건강검진 결과에서 결과지를 저장해 올리거나, 수치를 직접 적어 주세요.',
-                    style: TextStyle(fontSize: 12.5, height: 1.5, color: context.gp.secondaryText)),
+                    style: TextStyle(fontSize: 13, height: 1.5, color: context.gp.secondaryText)),
               ),
             const SizedBox(height: 8),
             if (checkups.isEmpty)
@@ -119,13 +119,13 @@ class _CheckupRecordsState extends State<CheckupRecords> {
               for (final (index, checkup) in checkups.indexed) ...[
                 if (index > 0) const Divider(height: 18),
                 InkWell(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                   onTap: () => openDetail('${checkup['id']}'),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(children: [
                       Icon(checkup['source'] == 'nhis' ? Icons.verified_outlined : (checkup['files'] as List).isNotEmpty ? Icons.description_outlined : Icons.edit_note,
-                          color: context.cs.primary),
+                          color: context.gp.secondaryText),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -137,7 +137,7 @@ class _CheckupRecordsState extends State<CheckupRecords> {
                               if ((checkup['files'] as List).isNotEmpty) '결과지 ${(checkup['files'] as List).length}',
                               if (checkup['source'] == 'nhis') '공단 연동',
                             ].join(' · '),
-                            style: TextStyle(fontSize: 12.5, color: context.gp.secondaryText),
+                            style: TextStyle(fontSize: 13, color: context.gp.secondaryText),
                           ),
                         ]),
                       ),
@@ -170,8 +170,8 @@ class _Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-        decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(10)),
-        child: Text(label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: color)),
+        decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(999)),
+        child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color)),
       );
 }
 
@@ -226,7 +226,7 @@ class _CheckupDetail extends StatelessWidget {
                       Text('${item['value']}${item['unit'] == null ? '' : ' ${item['unit']}'}'),
                       if (((trends[item['code']] as List?) ?? const []).length > 1)
                         Text('추이 ${(trends[item['code']] as List).map((point) => '${(point as Map)['value']}').join(' → ')}',
-                            style: TextStyle(fontSize: 11.5, color: context.gp.secondaryText)),
+                            style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
                     ]),
                   ),
                   SizedBox(width: 64, child: item['flag'] == null ? const SizedBox() : _Pill(flagLabel(item['flag'] as String?), flagColor(context, item['flag'] as String?))),
@@ -247,7 +247,7 @@ class _CheckupDetail extends StatelessWidget {
             ],
             const SizedBox(height: 8),
             Text('판정은 국민건강보험공단 일반건강검진 판정 기준을 참고한 값이며 진단이 아닙니다. 결과지의 판정과 의사 소견을 우선하세요.',
-                style: TextStyle(fontSize: 11.5, height: 1.5, color: context.gp.secondaryText)),
+                style: TextStyle(fontSize: 12, height: 1.5, color: context.gp.secondaryText)),
           ]),
         ),
       ),
@@ -353,9 +353,9 @@ class _CheckupFormState extends State<_CheckupForm> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Row(children: [
-                  Icon(Icons.attach_file, size: 18, color: context.cs.primary),
+                  Icon(Icons.attach_file, size: 18, color: context.gp.secondaryText),
                   const SizedBox(width: 6),
-                  Expanded(child: Text('올린 결과지: ${widget.fileName} — 수치는 비워 두고 저장해도 됩니다.', style: const TextStyle(fontSize: 12.5))),
+                  Expanded(child: Text('올린 결과지: ${widget.fileName} — 수치는 비워 두고 저장해도 됩니다.', style: const TextStyle(fontSize: 13))),
                 ]),
               ),
             LabeledField(label: '검진일 (YYYY-MM-DD)', controller: date, hint: '예: 2026-05-20'),
@@ -364,7 +364,7 @@ class _CheckupFormState extends State<_CheckupForm> {
               for (final entry in kinds.entries) ChoiceChip(label: Text('${entry.value}'), selected: kind == entry.key, onSelected: (_) => setState(() => kind = entry.key)),
             ]),
             const SizedBox(height: 10),
-            const Text('종합판정(결과지에 적힌 대로)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+            const Text('종합판정(결과지에 적힌 대로)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 6, children: [
               ChoiceChip(label: const Text('모름'), selected: judgement == null, onSelected: (_) => setState(() => judgement = null)),
@@ -375,7 +375,7 @@ class _CheckupFormState extends State<_CheckupForm> {
             LabeledField(label: '검진기관', controller: agency, maxLength: 80),
             for (final group in groups.entries) ...[
               const SizedBox(height: 8),
-              Text(group.key, style: TextStyle(fontWeight: FontWeight.w700, color: context.cs.primary)),
+              Text(group.key, style: const TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 4),
               Wrap(spacing: 10, children: [
                 for (final item in group.value)
@@ -437,7 +437,7 @@ class _CheckupTrends extends StatelessWidget {
             SizedBox(
               width: width,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${item['name']}${item['unit'] == null ? '' : ' (${item['unit']})'}', style: TextStyle(fontSize: 12.5, color: ink)),
+                Text('${item['name']}${item['unit'] == null ? '' : ' (${item['unit']})'}', style: TextStyle(fontSize: 13, color: ink)),
                 const SizedBox(height: 4),
                 TimeChart(
                   height: 96,

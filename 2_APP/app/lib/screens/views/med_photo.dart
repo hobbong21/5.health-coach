@@ -97,7 +97,7 @@ class _MedPhotoSectionState extends State<MedPhotoSection> {
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.memory(jpg, height: 200, fit: BoxFit.cover)),
                 const SizedBox(height: 12),
-                Text(widget.doses.isEmpty ? '오늘 등록된 복용 시각이 없어 사진만 저장합니다.' : '이 사진으로 체크할 복용', style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(widget.doses.isEmpty ? '오늘 등록된 복용 시각이 없어 사진만 저장합니다.' : '이 사진으로 체크할 복용', style: const TextStyle(fontWeight: FontWeight.w600)),
                 for (final (index, dose) in widget.doses.indexed)
                   CheckboxListTile(
                     dense: true,
@@ -181,11 +181,11 @@ class _MedPhotoSectionState extends State<MedPhotoSection> {
                 final photo = photos[index];
                 final bytes = thumbs['${photo['id']}'];
                 return InkWell(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                   onTap: () => _open(photo),
                   child: Stack(children: [
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                       child: bytes == null
                           ? Container(width: 86, height: 86, color: context.gp.secondaryText.withValues(alpha: .1))
                           : Image.memory(bytes, width: 86, height: 86, fit: BoxFit.cover),
@@ -195,8 +195,8 @@ class _MedPhotoSectionState extends State<MedPhotoSection> {
                       bottom: 4,
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                        decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(6)),
-                        child: Text(clockTime(photo['createdAt']), style: const TextStyle(color: Colors.white, fontSize: 11)),
+                        decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(8)),
+                        child: Text(clockTime(photo['createdAt']), style: const TextStyle(color: Colors.white, fontSize: 12)),
                       ),
                     ),
                   ]),

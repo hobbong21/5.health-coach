@@ -118,14 +118,14 @@ class ConsentChecklist extends StatelessWidget {
               child: Text.rich(TextSpan(children: [
                 TextSpan(text: '[필수] ', style: TextStyle(color: context.cs.primary, fontWeight: FontWeight.w600)),
                 TextSpan(text: label),
-              ]), style: const TextStyle(fontSize: 13.5)),
+              ]), style: const TextStyle(fontSize: 14)),
             ),
           ),
           if (doc != null) TextButton(onPressed: () => openLegalDoc(context, doc), child: const Text('보기')),
         ]);
     return Container(
       padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
-      decoration: BoxDecoration(border: Border.all(color: context.gp.border), borderRadius: BorderRadius.circular(10)),
+      decoration: BoxDecoration(border: Border.all(color: context.gp.border), borderRadius: BorderRadius.circular(12)),
       child: Column(children: [
         InkWell(
           borderRadius: BorderRadius.circular(8),
@@ -141,7 +141,7 @@ class ConsentChecklist extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
           child: Text('AI 건강 컨설턴트로 기록을 보내는 것은 닥터 화면에서 따로 동의를 받습니다.',
-              style: TextStyle(fontSize: 11.5, color: context.gp.secondaryText)),
+              style: TextStyle(fontSize: 12, color: context.gp.secondaryText)),
         ),
       ]),
     );
@@ -202,7 +202,7 @@ class _ConsentGateState extends State<ConsentGate> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Center(child: HumanAidLogo(size: 72)),
                 const SizedBox(height: 16),
-                const Text('약관 동의가 필요합니다', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
+                const Text('약관 동의가 필요합니다', textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 6),
                 Text('헬스케어커넥트는 건강 · 유전정보를 다루기 때문에 아래 동의를 받은 뒤 이용할 수 있습니다. 약관이 바뀌면 다시 여쭙니다.',
                     textAlign: TextAlign.center, style: TextStyle(color: context.gp.secondaryText, height: 1.5)),
@@ -253,7 +253,7 @@ class LegalHub extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 5),
                   child: Row(children: [
                     Icon((items[entry.key] as Map?)?['agreed'] == true ? Icons.check_circle : Icons.radio_button_unchecked,
-                        size: 18, color: (items[entry.key] as Map?)?['agreed'] == true ? const Color(0xFF0AAC23) : context.gp.secondaryText),
+                        size: 18, color: (items[entry.key] as Map?)?['agreed'] == true ? context.gp.good : context.gp.secondaryText),
                     const SizedBox(width: 8),
                     Expanded(child: Text(entry.value)),
                     Text(
